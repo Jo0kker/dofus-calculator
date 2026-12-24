@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, toRef } from 'vue';
+import { useCraftPlan } from '@/Composables/useCraftPlan';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowLeft, ChevronRight, ChartNoAxesCombined, PanelsTopLeft } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -22,8 +23,8 @@ const tab = ref(props.item.recipe ? 'recipe' : props.usedInRecipes.length ? 'use
 const { isDesktopFrame, openDesktopWindow, notifyDesktop } = useDesktopBridge();
 const frameParams = isDesktopFrame.value ? new URLSearchParams(window.location.search) : null;
 const listOnly = !!props.item.recipe && frameParams?.get('view') === 'resources';
-const count = ref(Number(frameParams?.get('crafts')) || 1);
-const validCount = computed(() => Number.isSafeInteger(count.value) && count.value > 0 && count.value <= 99999);
+const plan = useCraftPlan(toRef(props, 'item'), selectedServerId, listOnly ? frameParams : null);
+const { count, validCount, manual, excluded } = plan;
 const description = computed(() => {
     const data = props.item.metadata?.description;
     const value = typeof data === 'string' ? data : data?.fr || data?.en;
@@ -34,7 +35,11 @@ function detachList() {
     if (!validCount.value) return;
     openDesktopWindow({
         id: 'resources-' + props.item.id, title: 'Ressources · ' + props.item.name,
-        url: route('items.show', { item: props.item.id, view: 'resources', crafts: count.value }),
+        url: route('items.show', {
+            item: props.item.id, view: 'resources', crafts: count.value,
+            mode: manual.value ? 'manual' : undefined,
+            omit: manual.value && excluded.value.length ? excluded.value.join(',') : undefined,
+        }),
     });
 }
 </script>
@@ -47,7 +52,7 @@ function detachList() {
         <div v-if="listOnly" class="wrap py-6">
             <h1 class="display-title">{{ item.name }}</h1>
             <p class="muted mt-2">Ressources · {{ selectedServer?.name }}</p>
-            <ResourcesCalculator v-model:count="count" :recipe="item.recipe" :item-name="item.name" :favorite-item-ids="favoriteItemIds" />
+            <ResourcesCalculator standalone :plan="plan" :item-name="item.name" :favorite-item-ids="favoriteItemIds" />
         </div>
         <div v-else class="wrap pt-6 pb-12">
             <div class="flex flex-wrap justify-between gap-3">
@@ -80,8 +85,8 @@ function detachList() {
             </div>
 
             <div class="item-detail" :class="{ 'no-recipe': !item.recipe || !selectedServer }">
-                <RecipeCostCalculator v-if="item.recipe" v-model:count="count" :valid-count="validCount" :item-id="item.id"
-                    :direct-price="direct.price" :personal="direct.source?.type === 'personal'" :recipe="item.recipe" />
+                <RecipeCostCalculator v-if="item.recipe" :plan="plan"
+                    :direct-price="direct.price" :personal="direct.source?.type === 'personal'" />
                 <section class="panel min-w-0 recipe-panel">
                     <div class="recipe-tabs" role="group" aria-label="Informations sur l’objet">
                         <button v-if="item.recipe" :aria-pressed="tab === 'recipe'" @click="tab = 'recipe'">Recette</button>
@@ -118,7 +123,7 @@ function detachList() {
                                 <IngredientPricing :ingredient="ingredient" />
                             </div>
                         </div>
-                        <ResourcesCalculator v-show="tab === 'resources'" v-model:count="count" :recipe="item.recipe" :item-name="item.name" :favorite-item-ids="favoriteItemIds" />
+                        <ResourcesCalculator v-show="tab === 'resources'" :plan="plan" :item-name="item.name" :favorite-item-ids="favoriteItemIds" />
                     </template>
                     <div v-show="tab === 'uses'">
                         <div v-for="recipe in usedInRecipes" :key="recipe.id" class="flex gap-3 justify-between items-center py-3 border-b">

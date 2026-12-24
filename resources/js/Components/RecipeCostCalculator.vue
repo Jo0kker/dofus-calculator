@@ -1,64 +1,19 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
-import axios from 'axios';
+import { computed, ref } from 'vue';
 import { ChevronDown, Minus, Plus } from '@lucide/vue';
 import PriceMeters from './PriceMeters.vue';
 import { useServerSelection } from '@/Composables/useServerSelection';
 import CraftTreeNode from './CraftTreeNode.vue';
 import PriceSourceTag from './PriceSourceTag.vue';
-import { resolvePrice, kamas } from '@/pricing';
+import { kamas } from '@/pricing';
 
-const props = defineProps({ recipe: Object, directPrice: Number, itemId: Number, validCount: Boolean, personal: Boolean });
-const count = defineModel('count', { type: [Number, String], default: 1 });
+const props = defineProps({ plan: Object, directPrice: Number, personal: Boolean });
+const { count, validCount, amount, manual, ingredients, excluded, result, total, loading, error, retry } = props.plan;
 const { selectedServerId } = useServerSelection();
-const manual = ref(false);
 const details = ref(false);
-const excluded = ref([]);
-const result = ref(null);
-const loading = ref(true);
-const error = ref(false);
-const retry = ref(0);
-const ingredients = computed(() => props.recipe.ingredients.map(item => ({
-    ...item, ...resolvePrice(item, selectedServerId.value),
-})));
-const total = computed(() => {
-    if (!props.validCount) return null;
-    if (!manual.value) return result.value?.craftCost ?? null;
-    if (!ingredients.value.length) return null;
-    const included = ingredients.value.filter(item => !excluded.value.includes(item.id));
-    if (included.some(item => item.price == null)) return null;
-    return count.value * included.reduce((sum, item) => sum + item.price * item.pivot.quantity, 0);
-});
-const amount = computed(() => props.validCount ? count.value * props.recipe.quantity_produced : null);
 const purchase = computed(() => props.directPrice == null || !amount.value ? null : props.directPrice * amount.value);
 const buyLabel = computed(() => (props.personal ? 'Prix personnel' : 'Achat direct') + (amount.value > 1 ? ' × ' + amount.value : ''));
 const difference = computed(() => total.value == null || purchase.value == null ? null : purchase.value - total.value);
-
-onMounted(() => {
-    watch([selectedServerId, () => props.recipe, retry, () => props.validCount ? count.value : null], ([server, , , crafts], [,,, previous], cleanup) => {
-        result.value = null;
-        loading.value = true;
-        error.value = false;
-        if (!server || !crafts) return;
-        const controller = new AbortController();
-        const timer = setTimeout(async () => {
-            try {
-                const response = await axios.get(route('items.calculate-recursive', props.itemId), {
-                    params: { server_id: server, crafts }, signal: controller.signal, timeout: 20000,
-                });
-                if (!controller.signal.aborted) result.value = response.data;
-            } catch {
-                if (!controller.signal.aborted) error.value = true;
-            } finally {
-                if (!controller.signal.aborted) loading.value = false;
-            }
-        }, previous && previous !== crafts ? 180 : 0);
-        cleanup(() => {
-            clearTimeout(timer);
-            controller.abort();
-        });
-    }, { immediate: true });
-});
 
 function changeMode(value) {
     manual.value = value;
@@ -114,10 +69,10 @@ function toggleAll() {
                     <p>Décochez les ingrédients que vous possédez déjà.</p>
                     <button class="text-link" @click="toggleAll">{{ excluded.length ? 'Tout cocher' : 'Tout décocher' }}</button>
                 </div>
-                <label v-for="ingredient in ingredients" :key="ingredient.id" class="manual-item">
+                <label v-for="ingredient in ingredients" :key="ingredient.id" class="manual-item" :class="{ 'muted': excluded.includes(ingredient.id) }">
                     <input type="checkbox" class="rounded text-emerald-800" :checked="!excluded.includes(ingredient.id)"
                         @change="$event.target.checked ? excluded = excluded.filter(id => id !== ingredient.id) : excluded.push(ingredient.id)">
-                    <span :class="{ 'line-through muted': excluded.includes(ingredient.id) }">
+                    <span>
                         {{ count * ingredient.pivot.quantity }} × {{ ingredient.name }}
                     </span>
                     <PriceSourceTag :source="ingredient.source" />
@@ -150,6 +105,7 @@ function toggleAll() {
 .details-button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .9rem; font-weight: 550; padding: .95rem 1.45rem; width: 100%; }
 .details-button:hover { background: var(--hover-row); }
 .calculation-detail { padding: 1rem; font-size: .89rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.manual-item.muted > :is(span:first-of-type, strong) { text-decoration: line-through; }
 .manual-item { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-block: .6rem; cursor: pointer; }
 @media (max-width: 1200px) {
     .comparison-bar { padding: .85rem 1rem; }
