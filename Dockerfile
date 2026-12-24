@@ -78,8 +78,7 @@ COPY --from=composer /app/vendor ./vendor
 RUN composer check-platform-reqs --no-dev
 
 # Create storage directories and set permissions
-RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache \
+RUN mkdir -p storage/app/public storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
 # Copy nginx config

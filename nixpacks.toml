@@ -73,9 +73,8 @@ set -e
 # Nixpacks peut reutiliser un cache ou une version de runtime plus ancienne.
 sh /app/scripts/check-runtime-security.sh php node || exit 1
 
-# Fix permissions for Laravel storage
-chown -R www-data:www-data /app/storage /app/bootstrap/cache
-chmod -R 775 /app/storage /app/bootstrap/cache
+cd /app
+mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 
 # Transform the nginx configuration
 node /assets/scripts/prestart.mjs /assets/nginx.template.conf /etc/nginx.conf
@@ -90,6 +89,10 @@ php artisan storage:link --force
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+
+# Les clés Passport à la racine de storage peuvent être montées en lecture seule.
+chown -R www-data:www-data storage/app storage/framework storage/logs bootstrap/cache
+chmod 600 bootstrap/cache/config.php
 
 # Start supervisor
 supervisord -c /etc/supervisord.conf -n
