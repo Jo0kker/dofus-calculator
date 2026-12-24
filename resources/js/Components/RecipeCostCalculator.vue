@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
-import { ChevronDown, Store, Hammer } from '@lucide/vue';
+import { ChevronDown, Minus, Plus } from '@lucide/vue';
+import PriceMeters from './PriceMeters.vue';
 import { useServerSelection } from '@/Composables/useServerSelection';
 import CraftTreeNode from './CraftTreeNode.vue';
 import PriceSourceTag from './PriceSourceTag.vue';
@@ -30,6 +31,7 @@ const total = computed(() => {
 });
 const amount = computed(() => props.validCount ? count.value * props.recipe.quantity_produced : null);
 const purchase = computed(() => props.directPrice == null || !amount.value ? null : props.directPrice * amount.value);
+const buyLabel = computed(() => (props.personal ? 'Prix personnel' : 'Achat direct') + (amount.value > 1 ? ' × ' + amount.value : ''));
 const difference = computed(() => total.value == null || purchase.value == null ? null : purchase.value - total.value);
 
 onMounted(() => {
@@ -70,15 +72,21 @@ function toggleAll() {
 
 <template>
     <section v-if="selectedServerId" class="comparison" aria-label="Comparaison des coûts">
+        <div class="comparison-bar">
+            <div class="switcher" aria-label="Mode de calcul" role="group">
+                <button :aria-pressed="!manual" @click="changeMode(false)">Optimisé</button>
+                <button :aria-pressed="manual" @click="changeMode(true)">Manuel</button>
+            </div>
+            <div class="craft-input" role="group" aria-label="Quantité de crafts" title="Nombre de crafts">
+                <button type="button" aria-label="Retirer un craft" :disabled="!validCount || count <= 1" @click="count--"><Minus :size="15" /></button>
+                <input type="number" v-model.number="count" min="1" max="99999" inputmode="numeric"
+                    aria-label="Nombre de crafts à comparer" :aria-invalid="!validCount">
+                <button type="button" aria-label="Ajouter un craft" :disabled="!validCount || count >= 99999" @click="count++"><Plus :size="15" /></button>
+            </div>
+        </div>
         <div class="summary" aria-live="polite">
-            <div>
-                <span><Store :size="17" /> {{ personal ? 'Prix personnel' : 'Achat direct' }}{{ amount > 1 ? ' × ' + amount : '' }}</span>
-                <strong>{{ kamas(purchase) }}</strong>
-            </div>
-            <div>
-                <span><Hammer :size="17" /> Craft {{ manual ? 'manuel' : 'optimisé' }}</span>
-                <strong>{{ loading && !manual ? 'Calcul…' : kamas(total) }}</strong>
-            </div>
+            <PriceMeters :purchase="purchase" :cost="total" :loading="loading && !manual && validCount" :buy-label="buyLabel"
+                :craft-label="'Craft ' + (manual ? 'manuel' : 'optimisé') + (validCount && count > 1 ? ' × ' + count : '')" />
             <div class="verdict">
                 <p v-if="!validCount" role="alert">Choisissez entre 1 et 99 999 crafts.</p>
                 <template v-else-if="!manual && error">
@@ -97,19 +105,9 @@ function toggleAll() {
                 </template>
             </div>
         </div>
-        <div class="comparison-bar">
-            <div class="switcher" aria-label="Mode de calcul" role="group">
-                <button :aria-pressed="!manual" @click="changeMode(false)">Optimisé</button>
-                <button :aria-pressed="manual" @click="changeMode(true)">Manuel</button>
-            </div>
-            <label class="craft-input">Crafts
-                <input type="number" v-model.number="count" min="1" max="99999" inputmode="numeric"
-                    aria-label="Nombre de crafts à comparer" :aria-invalid="!validCount">
-            </label>
-            <button type="button" class="text-link" :aria-expanded="details" @click="details = !details">
-                {{ details ? 'Masquer' : 'Détail du calcul' }} <ChevronDown :size="16" :class="{ 'rotate-180': details }" />
-            </button>
-        </div>
+        <button type="button" class="details-button" :aria-expanded="details" @click="details = !details">
+            {{ details ? 'Masquer le détail' : 'Détail du calcul' }} <ChevronDown :size="17" :class="{ 'rotate-180': details }" />
+        </button>
         <div v-if="details && validCount" class="calculation-detail">
             <template v-if="manual">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
@@ -135,29 +133,37 @@ function toggleAll() {
 </template>
 
 <style scoped>
-.comparison { background: var(--surface); overflow: hidden; border-radius: 1.15rem; border: 1px solid var(--line); }
-.summary { display: grid; grid-template-columns: 1fr 1fr 1.55fr; align-items: center; padding: 1.65rem 2rem; background: var(--comparison); color: white; }
-.summary div + div { border-left: 1px solid #ffffff36; padding-left: 2rem; }
-.summary span { display: flex; align-items: center; gap: .5rem; color: #d7ebe1; font-size: .94rem; font-weight: 550; }
-.summary strong { font-size: clamp(1.3rem, 2vw, 1.9rem); letter-spacing: -.03em; font-weight: 700; font-variant-numeric: tabular-nums; }
-.verdict strong { font-family: var(--title); color: #ffda8c; font-weight: 570; font-size: clamp(1.25rem, 1.8vw, 1.6rem); }
-.verdict p { font-size: .94rem; color: #ecf5f0; }
-.craft-input { display: flex; align-items: center; gap: .6rem; font-size: .9rem; font-weight: 620; }
-.craft-input input { width: 5.6rem; padding: .35rem .5rem; background: var(--surface); border: 1px solid var(--control); font-size: 1rem; border-radius: .55rem; }
-.comparison-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .8rem 1.5rem; }
-.calculation-detail { padding: 1rem 1.5rem; font-size: .91rem; border-top: 1px solid var(--line); }
-.manual-item { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; padding-block: .6rem; cursor: pointer; }
-@media (max-width: 760px) {
-    .summary { grid-template-columns: 1fr 1fr; gap: 1rem .5rem; padding: 1.1rem; }
-    .summary div + div { padding-left: .9rem; }
-    .summary strong { font-size: 1.15rem; }
-    .summary span, .summary p { font-size: .84rem; }
-    .summary .verdict { grid-column: span 2; padding: .8rem 0 0; border-top: 1px solid #ffffff36; border-left: none; }
-    .comparison-bar { padding: .65rem; }
-    .craft-input { font-size: .8rem; gap: .35rem; }
-    .craft-input input { width: 4.65rem; }
-    .summary div { min-width: 0; overflow-wrap: anywhere; }
-    .comparison-bar button { font-size: .8rem; }
-    .calculation-detail { padding: .8rem; }
+.comparison { background: var(--surface); overflow: hidden; border-radius: 9px; border: 1px solid var(--line); }
+.summary { padding: 1.3rem 1.45rem; background: var(--comparison); color: #e6e9fa; font-size: .92rem; }
+.verdict { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid #494c67; }
+.verdict strong { font: 800 1.55rem/1.1 var(--title); text-transform: uppercase; color: #ffda69; }
+.verdict p { font-size: .91rem; margin-top: .25rem; }
+.craft-input { display: flex; align-items: center; background: var(--surface); border-radius: 5px; font-size: .9rem; color: var(--ink); }
+.craft-input input { appearance: textfield; width: 4.1rem; height: 36px; text-align: center; padding: 0; background: transparent; border: none; font-size: .94rem; font-weight: 600; }
+.craft-input input::-webkit-inner-spin-button, .craft-input input::-webkit-outer-spin-button { appearance: none; }
+.craft-input button { display: grid; place-items: center; width: 30px; height: 36px; }
+.craft-input button:hover { color: var(--pine); background: var(--tint); }
+.comparison-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: 1.1rem 1.4rem; background: var(--comparison); border-bottom: 1px solid #494c67; }
+.switcher { background: #121529; }
+.switcher button { font-size: .83rem; color: #d3daf2; padding: .45rem .65rem; }
+.switcher button[aria-pressed=true] { color: var(--midnight); background: var(--gold); }
+.details-button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .9rem; font-weight: 550; padding: .95rem 1.45rem; width: 100%; }
+.details-button:hover { background: var(--hover-row); }
+.calculation-detail { padding: 1rem; font-size: .89rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.manual-item { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-block: .6rem; cursor: pointer; }
+@media (max-width: 1200px) {
+    .comparison-bar { padding: .85rem 1rem; }
+    .summary { padding: 1rem; }
+    .details-button { padding: .7rem 1rem; }
+}
+@media (max-width: 995px) {
+    .verdict { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem 1rem; margin-top: 1rem; padding-top: .8rem; }
+    .verdict strong { font-size: 1.35rem; }
+    .verdict p { font-size: .84rem; margin: 0; }
+}
+@media (max-width: 410px) {
+    .comparison-bar { padding: .7rem; gap: .3rem; }
+    .switcher button { font-size: .78rem; padding: .45rem .55rem; }
+    .craft-input input { width: 3.55rem; font-size: 1rem; }
 }
 </style>

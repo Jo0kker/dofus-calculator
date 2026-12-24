@@ -52,7 +52,7 @@ const revokeTokens = (application) => {
         <template #header>
             <div>
                 <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Supervision des applications</h1>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Contrôlez les applications, leurs sessions et leur utilisation de l’API.</p>
+                <p class="mt-1 text-sm muted">Contrôlez les applications, leurs sessions et leur utilisation de l’API.</p>
             </div>
         </template>
 

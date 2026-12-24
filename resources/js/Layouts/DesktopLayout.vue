@@ -6,7 +6,6 @@ import { ArrowLeft, ChevronDown, Columns2, LayoutGrid, RotateCcw, UserRound } fr
 import Brand from '@/Components/Brand.vue';
 import GlobalSearch from '@/Components/GlobalSearch.vue';
 import Workspace from '@/Components/Desktop/Apps/WorkspaceDeskApp.vue';
-import ServerSelector from '@/Components/ServerSelector.vue';
 import DesktopWindow from '@/Components/Desktop/DesktopWindow.vue';
 import { desktopAppRegistry } from '@/Components/Desktop/desktopApps';
 import { getStoredDesktopScale, withDesktopFrame } from '@/Composables/useDesktopBridge';
@@ -126,11 +125,10 @@ onUnmounted(() => {
                 </div>
             </div>
             <GlobalSearch ref="searchBox" :navigate="navigate" />
-            <ServerSelector />
             <Link :href="route('home')" class="text-link"><ArrowLeft :size="16" /> Retour au site</Link>
         </header>
 
-        <main class="relative min-h-0 overflow-hidden z-10">
+        <main class="relative min-h-0 overflow-hidden z-10" :class="{ occupied: visibleWindows.length }">
             <h1 class="sr-only">Bureau</h1>
             <Workspace v-if="!visibleWindows.length" @open-app="openTool" />
             <DesktopWindow
@@ -178,7 +176,10 @@ onUnmounted(() => {
 <style scoped>
 .workspace { display: grid; grid-template-rows: 72px 1fr 52px; height: 100dvh; background: var(--workspace); }
 .desk-bar { display: flex; align-items: center; padding-inline: 1.5rem; gap: 1.2rem; position: relative; z-index: 20; background: var(--paper); }
-.desk-bar .global-search { flex: 1; margin-inline: auto; max-width: 580px; }
+.desk-bar .search-bar { margin-inline: auto; }
+.workspace main { background: url('../../images/bureau.webp') center 53% / cover; }
+:global(.dark .workspace main) { background-image: url('../../images/bureau-nuit.webp'); }
+.workspace main.occupied::before { content: ''; position: absolute; inset: 0; background: #10152b73; pointer-events: none; }
 .desk-bar .account-menu { top: calc(100% + .5rem); left: 0; right: auto; min-width: 265px; }
 .window-link { flex: 0 0 auto; max-width: 170px; padding: .5rem .85rem; border-radius: .55rem; font-size: .88rem; font-weight: 650; }
 .window-link:hover { background: var(--tint); }

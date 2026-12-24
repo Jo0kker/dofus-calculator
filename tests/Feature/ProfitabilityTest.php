@@ -136,3 +136,35 @@ it('compares whole batches and uses the same quantities on item pages, in favori
     $this->getJson($path.'&crafts=2')->assertOk()->assertJsonPath('craftCost', 300)
         ->assertJsonPath('craftTree.ingredients.0.usedMethod', 'craft');
 });
+
+it('shows only public prices and the current server’s non-rejected trend in the market and catalog', function () {
+    $product = Item::create(['dofusdb_id' => 4, 'name' => 'Bottes de bois']);
+    $product->recipe()->create(['profession' => 'Cordonnier'])
+        ->ingredients()->attach($this->ingredient, ['quantity' => 2]);
+    ($this->price)($product, 240);
+    $this->put('/prices/item-preference', [
+        'item_id' => $this->ingredient->id, 'server_id' => $this->server->id, 'price_mode' => 'personal',
+    ]);
+    $this->post('/prices', [
+        'item_id' => $this->ingredient->id, 'server_id' => $this->server->id, 'price_mode' => 'personal', 'price' => 40,
+    ]);
+    $other = Server::create(['name' => 'Autre', 'slug' => 'autre']);
+    foreach (range(1, 15) as $index) {
+        $product->priceHistories()->create([
+            'price' => 220 + $index, 'server_id' => $index === 14 ? $other->id : $this->server->id,
+            'created_by' => $this->player->id, 'rejected_at' => $index === 13 ? now() : null,
+        ]);
+    }
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('recentPrices.0.item.id', $product->id)
+        ->where('recentPrices.0.cost', 200)
+        ->where('recentPrices.0.trend', [...range(222, 232), 235])
+        ->missing('recentPrices.0.item.prices')
+        ->missing('recentPrices.0.recipe.ingredients'));
+    $this->get('/items?search=Bottes')->assertInertia(fn (Assert $page) => $page
+        ->where('items.data.0.cost', 200)->where('items.data.0.market_price', 240)
+        ->missing('items.data.0.prices')->missing('items.data.0.recipe.ingredients'));
+    $this->getJson('/items/'.$product->id.'/calculate-recursive?server_id='.$this->server->id)
+        ->assertOk()->assertJsonPath('craftCost', 80);
+});

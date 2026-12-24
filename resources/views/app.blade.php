@@ -6,8 +6,8 @@
         <!-- Favicon -->
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
         <link rel="alternate icon" href="/favicon.svg">
-        <link rel="mask-icon" href="/favicon.svg" color="#143f35">
-        <meta name="theme-color" content="#143f35">
+        <link rel="mask-icon" href="/favicon.svg" color="#1a1b2f">
+        <meta name="theme-color" content="#1a1b2f">
 
         <script nonce="{{ Vite::cspNonce() }}">
             try {

@@ -71,7 +71,20 @@ class ItemController extends Controller
             $query->where('level', '<=', $request->max_level);
         }
 
-        $items = $query->orderBy('name')->orderBy('id')->paginate(20)->appends($filters);
+        $items = $query->with('recipe:id,item_id,profession,quantity_produced')
+            ->orderBy('name')->orderBy('id')->paginate(20)->appends($filters);
+        $server = Server::query()->selectable()->find(session('selected_server_id'));
+        if ($server) {
+            $this->pricing->load($items->getCollection(), $server, null);
+        }
+
+        // Les comparaisons du catalogue utilisent les prix publics. Les relations
+        // chargées pour le calcul restent côté serveur.
+        $items->through(fn (Item $item) => [
+            ...$item->only('id', 'name', 'level', 'type', 'image_url', 'market_price'),
+            'recipe' => $item->recipe?->only('profession', 'quantity_produced'),
+            'cost' => $server ? $item->recipe?->calculateCost($server) : null,
+        ]);
 
         $types = Item::distinct()->orderBy('type')->pluck('type')->filter()->values();
         $professions = Recipe::query()

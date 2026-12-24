@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import { ChevronDown, Globe2, LoaderCircle } from '@lucide/vue';
+import { ChevronDown, LoaderCircle } from '@lucide/vue';
+import GameIcon from './GameIcon.vue';
 import { useServerSelection } from '@/Composables/useServerSelection';
 
 defineProps({ compact: Boolean });
@@ -20,7 +21,7 @@ function select(event) {
 <template>
     <label class="server-select" :class="{ 'server-compact': compact }">
         <LoaderCircle v-if="saving" :size="17" class="animate-spin" />
-        <Globe2 v-else :size="17" aria-hidden="true" />
+        <GameIcon v-else symbol="planet" />
         <select :value="selectedServerId" :disabled="saving || !servers.length"
             aria-label="Serveur de jeu" @change="select">
             <option v-if="!servers.length" :value="null">Aucun serveur</option>

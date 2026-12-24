@@ -6,28 +6,28 @@
     <title>Autoriser {{ $client->name }} — {{ config('app.name') }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <style>
-        :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        :root { color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #faf8f0; color: #172f2b; }
-        main { width: 100%; max-width: 520px; padding: 32px; border: 1px solid #dedfd3; border-radius: 18px; background: #fffefa; box-shadow: 0 24px 60px rgba(18, 63, 53, .11); }
-        h1 { font-family: Georgia, serif; margin: 0 0 12px; font-size: 1.55rem; }
-        p { color: #44574e; line-height: 1.55; }
-        .account { padding: 12px 14px; border-radius: 10px; background: #faf8f0; color: #172f2b; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #eff1f7; color: #1b2036; }
+        main { width: 100%; max-width: 520px; padding: 32px; border: 1px solid #d8dce8; border-radius: 9px; background: #fff; box-shadow: 0 24px 60px rgba(18, 23, 53, .1); }
+        h1 { font-family: system-ui, sans-serif; margin: 0 0 12px; font-size: 1.55rem; }
+        p { color: #414b65; line-height: 1.55; }
+        .account { padding: 12px 14px; border-radius: 6px; background: #eff1f7; color: #1b2036; }
         .account strong { overflow-wrap: anywhere; }
-        .account a { display: inline-block; margin-top: 8px; color: #0e604e; font-size: .9rem; font-weight: 700; text-decoration: none; }
+        .account a { display: inline-block; margin-top: 8px; color: #384b91; font-size: .9rem; font-weight: 700; text-decoration: none; }
         .account a:hover { text-decoration: underline; }
-        .third-party { margin: -2px 0 18px; color: #0e604e; font-size: .85rem; }
-        ul { margin: 18px 0 24px; padding-left: 22px; color: #172f2b; }
+        .third-party { margin: -2px 0 18px; color: #384b91; font-size: .85rem; }
+        ul { margin: 18px 0 24px; padding-left: 22px; color: #1b2036; }
         li + li { margin-top: 8px; }
         .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        button { width: 100%; padding: 12px 16px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+        button { width: 100%; padding: 12px 16px; border: 0; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer; }
         button:disabled { cursor: wait; opacity: .65; }
-        .deny { background: #dedfd3; color: #172f2b; }
-        .approve { background: #123f35; color: #fff; }
-        .approve[aria-busy="true"] { background: #0e604e; opacity: 1; }
-        .security { margin: 22px 0 0; font-size: .82rem; color: #596961; }
+        .deny { background: #d8dce8; color: #1b2036; }
+        .approve { background: #252741; color: #fff; }
+        .approve[aria-busy="true"] { background: #384b91; opacity: 1; }
+        .security { margin: 22px 0 0; font-size: .82rem; color: #566079; }
         @media (max-width: 640px) {
-            body { display: block; padding: 0; background: #fffefa; }
+            body { display: block; padding: 0; background: #fff; }
             main {
                 max-width: none;
                 min-height: 100vh;
@@ -44,6 +44,7 @@
 </head>
 <body>
 <main>
+    <img src="/favicon.svg" alt="" width="58" height="38" style="margin-bottom: 14px">
     <h1>Autoriser {{ $client->name }} ?</h1>
     <p>L’application souhaite accéder à votre compte {{ config('app.name') }}.</p>
 

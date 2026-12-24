@@ -20,22 +20,23 @@
     <title>{{ $title }} · Dofus Calculator</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>
-        body { margin: 0; color: #172f2b; background: #faf8f0; font: 1.08rem/1.5 system-ui, sans-serif; }
+        body { margin: 0; color: #1b2036; background: #eff1f7; font: 1.08rem/1.5 system-ui, sans-serif; }
         main { width: min(90%, 36rem); margin: 15vh auto 3rem; }
-        a { color: #0e604e; font-weight: 650; }
-        .brand { display: flex; align-items: center; gap: .65rem; margin-bottom: 3rem; color: inherit; text-decoration: none; font: bold 1.35rem Georgia, serif; }
-        em { color: #0e604e; }
-        h1 { font: bold clamp(2.2rem, 7vw, 3.8rem)/1.04 Georgia, serif; letter-spacing: -.03em; margin: .6rem 0 1rem; }
-        p { color: #44574e; margin: 0 0 1.7rem; }
+        a { color: #384b91; font-weight: 650; }
+        .brand { display: flex; align-items: center; gap: .65rem; margin-bottom: 3rem; color: inherit; text-decoration: none; font: 850 1.15rem system-ui, sans-serif; text-transform: uppercase; }
+        em { color: #384b91; font-style: normal; }
+        h1 { font: 850 clamp(2rem, 7vw, 3.25rem)/1.04 system-ui, sans-serif; letter-spacing: -.03em; margin: .6rem 0 1rem; }
+        p { color: #414b65; margin: 0 0 1.7rem; }
         form { display: flex; gap: .4rem; margin-bottom: 1.5rem; }
-        input, button { font: inherit; font-size: 1rem; border: 1px solid #94a196; border-radius: .65rem; padding: .8rem; }
+        input, button { font: inherit; font-size: 1rem; border: 1px solid #a2aac5; border-radius: 6px; padding: .8rem; }
         input { flex: 1; min-width: 0; }
-        button { color: white; background: #123f35; border-color: #123f35; cursor: pointer; }
+        strong { padding: .2rem .4rem; background: #ffce47; }
+        button { color: white; background: #252741; border-color: #252741; cursor: pointer; }
     </style>
 </head>
 <body>
     <main>
-        <a class="brand" href="/"><img src="/favicon.svg" width="32" height="32" alt=""><span>Dofus <em>Calculator</em></span></a>
+        <a class="brand" href="/"><img src="/favicon.svg" width="58" height="38" alt=""><span>Dofus <em>Calculator</em></span></a>
         <strong>Erreur {{ $code }}</strong>
         <h1>{{ $title }}</h1>
         <p>{{ $detail }}</p>

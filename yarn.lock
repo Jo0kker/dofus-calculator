@@ -184,15 +184,15 @@
   resolved "https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.28.2.tgz#b21affb804cc167c133d95f45b3a1dc1323b9a87"
   integrity sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g==
 
-"@fontsource-variable/dm-sans@^5.2.0":
+"@fontsource-variable/rubik@^5.3.1":
   version "5.3.1"
-  resolved "https://registry.npmjs.org/@fontsource-variable/dm-sans/-/dm-sans-5.3.1.tgz#df0dbcd81d9597706c478fa50c09afb6d96025ce"
-  integrity sha512-0BcrkzE8zG/6tShi1iXIZ2HXRflTtgtKICxRGOOls/+oxrOhDRbDGdmHvRIe4DY6XcDVP6fukIQJGBSmNEygeg==
+  resolved "https://registry.npmjs.org/@fontsource-variable/rubik/-/rubik-5.3.1.tgz#dc9af6f36d9b99ff2753856d4bee6dbd3b7f1972"
+  integrity sha512-PfzyMlMNqx6JblIFiSv8p3YqDWubKu3HlriB5fy9R+GxsOJw7hUkxoDXxvewPhPmHW6DhIEVLvP+tJyk+cvCIA==
 
-"@fontsource-variable/fraunces@^5.3.2":
-  version "5.3.2"
-  resolved "https://registry.npmjs.org/@fontsource-variable/fraunces/-/fraunces-5.3.2.tgz#fc0bb489c74c7d0aa624c8377db7f83c09efc1aa"
-  integrity sha512-OGyiJOTaae2Wf6PO26LGuXTAgZTV11gb0vqs+F6xpmk5OkUvnCArlIT//2yV78XgYGvrgDPUJzC4Gq9jdso7DQ==
+"@fontsource/barlow-condensed@^5.3.1":
+  version "5.3.1"
+  resolved "https://registry.npmjs.org/@fontsource/barlow-condensed/-/barlow-condensed-5.3.1.tgz#f5fd0d75ca91504b656ac8334166c5cfa3522fbf"
+  integrity sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==
 
 "@inertiajs/core@2.3.29":
   version "2.3.29"

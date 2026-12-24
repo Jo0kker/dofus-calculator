@@ -16,8 +16,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['DM Sans', ...defaultTheme.fontFamily.sans],
-                display: ['Fraunces', 'Georgia', 'serif'],
+                sans: ['Rubik', ...defaultTheme.fontFamily.sans],
+                display: ['Barlow Condensed', 'Impact', 'sans-serif'],
             },
         },
     },

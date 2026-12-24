@@ -108,7 +108,7 @@ const updateResize = (x, y, w, h) => {
         @resize-stop="stopInteraction"
     >
         <section
-            class="flex h-full flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] shadow-lg"
+            class="flex h-full flex-col overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--paper)] shadow-lg"
             @mousedown="emit('focus', windowState.id)"
         >
             <header class="desktop-window__drag-handle relative z-10 flex h-10 shrink-0 cursor-move select-none items-center justify-between overflow-hidden pl-4 pr-2 text-white"

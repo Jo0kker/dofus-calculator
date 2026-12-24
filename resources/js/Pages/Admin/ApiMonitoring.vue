@@ -89,10 +89,10 @@ const toggleRow = (logId) => {
                                 </div>
                                 <div class="ml-5 w-0 flex-1">
                                     <dl>
-                                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Total Requêtes</dt>
+                                        <dt class="text-sm font-medium muted truncate">Total Requêtes</dt>
                                         <dd class="flex items-baseline">
                                             <div class="text-2xl font-semibold text-gray-900 dark:text-gray-100">{{ stats.total_requests }}</div>
-                                            <div class="ml-2 text-sm text-gray-500 dark:text-gray-400">({{ stats.total_requests_today }} aujourd'hui)</div>
+                                            <div class="ml-2 text-sm muted">({{ stats.total_requests_today }} aujourd'hui)</div>
                                         </dd>
                                     </dl>
                                 </div>
@@ -110,10 +110,10 @@ const toggleRow = (logId) => {
                                 </div>
                                 <div class="ml-5 w-0 flex-1">
                                     <dl>
-                                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Updates de Prix</dt>
+                                        <dt class="text-sm font-medium muted truncate">Updates de Prix</dt>
                                         <dd class="flex items-baseline">
                                             <div class="text-2xl font-semibold text-gray-900 dark:text-gray-100">{{ stats.total_price_updates }}</div>
-                                            <div class="ml-2 text-sm text-gray-500 dark:text-gray-400">({{ stats.total_price_updates_today }} aujourd'hui)</div>
+                                            <div class="ml-2 text-sm muted">({{ stats.total_price_updates_today }} aujourd'hui)</div>
                                         </dd>
                                     </dl>
                                 </div>
@@ -131,15 +131,15 @@ const toggleRow = (logId) => {
                             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                                 <thead>
                                     <tr>
-                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Utilisateur</th>
-                                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Requêtes</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium muted uppercase">Utilisateur</th>
+                                        <th class="px-3 py-2 text-right text-xs font-medium muted uppercase">Requêtes</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                     <tr v-for="item in topUsers" :key="item.user?.id">
                                         <td class="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                                             {{ item.user?.name || 'Anonyme' }}
-                                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.user?.email }}</div>
+                                            <div class="text-xs muted">{{ item.user?.email }}</div>
                                         </td>
                                         <td class="px-3 py-2 text-sm text-right font-semibold text-gray-900 dark:text-gray-100">{{ item.request_count }}</td>
                                     </tr>
@@ -155,16 +155,16 @@ const toggleRow = (logId) => {
                             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                                 <thead>
                                     <tr>
-                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Utilisateur</th>
-                                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Updates</th>
-                                        <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Prix Total</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium muted uppercase">Utilisateur</th>
+                                        <th class="px-3 py-2 text-right text-xs font-medium muted uppercase">Updates</th>
+                                        <th class="px-3 py-2 text-right text-xs font-medium muted uppercase">Prix Total</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                     <tr v-for="item in topPriceUpdaters" :key="item.user?.id">
                                         <td class="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">
                                             {{ item.user?.name || 'Anonyme' }}
-                                            <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.user?.email }}</div>
+                                            <div class="text-xs muted">{{ item.user?.email }}</div>
                                         </td>
                                         <td class="px-3 py-2 text-sm text-right font-semibold text-gray-900 dark:text-gray-100">{{ item.update_count }}</td>
                                         <td class="px-3 py-2 text-sm text-right text-gray-600 dark:text-gray-400">{{ item.total_prices_updated }}</td>
@@ -232,23 +232,23 @@ const toggleRow = (logId) => {
                             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                                 <thead>
                                     <tr>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase w-8"></th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Date</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Utilisateur</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Token</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Application</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Méthode</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Endpoint</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Items</th>
-                                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">IP</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase w-8"></th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Date</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Utilisateur</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Token</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Application</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Méthode</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Endpoint</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Status</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">Items</th>
+                                        <th class="px-3 py-3 text-left text-xs font-medium muted uppercase">IP</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                     <template v-for="log in logs.data" :key="log.id">
                                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer" @click="toggleRow(log.id)">
                                             <td class="px-3 py-3 text-center">
-                                                <svg class="w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform" :class="{ 'rotate-90': expandedRows[log.id] }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg class="w-4 h-4 muted transition-transform" :class="{ 'rotate-90': expandedRows[log.id] }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                                                 </svg>
                                             </td>
@@ -257,7 +257,7 @@ const toggleRow = (logId) => {
                                             </td>
                                             <td class="px-3 py-3 text-sm text-gray-900 dark:text-gray-100">
                                                 <div v-if="log.user">{{ log.user.name }}</div>
-                                                <div v-else class="text-gray-500 dark:text-gray-400 italic">Anonyme</div>
+                                                <div v-else class="muted italic">Anonyme</div>
                                             </td>
                                             <td class="px-3 py-3 text-xs text-gray-600 dark:text-gray-400">
                                                 {{ log.token_name || '-' }}

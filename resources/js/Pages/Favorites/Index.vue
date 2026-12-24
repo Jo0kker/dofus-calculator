@@ -107,13 +107,13 @@ const removeFavorite = (item) => {
             <p class="muted mt-2">{{ resultLabel }}<template v-if="selectedServer"> · {{ selectedServer.name }}</template></p>
         </template>
 
-        <div class="wrap pb-12">
+        <div class="wrap pb-12" :class="{ 'tool-layout': favorites.length }">
             <div v-if="!favorites.length" class="panel empty-state mt-6">
                 <p>Utilisez l’étoile d’un objet pour suivre son prix ici.</p>
                 <Link class="text-link mt-3" :href="route('items.index')">Parcourir le catalogue</Link>
             </div>
             <template v-else>
-                <FilterPanel :filters="{ search, type: selectedType, profession: selectedProfession, sort_by: sortBy }">
+                <FilterPanel icon="favorite" :filters="{ search, type: selectedType, profession: selectedProfession, sort_by: sortBy }">
                     <div class="filters">
                         <label>Rechercher dans les favoris
                             <input v-model="search" type="search" placeholder="Nom, type, métier…">
@@ -139,45 +139,47 @@ const removeFavorite = (item) => {
                             </select>
                         </label>
                         <button class="icon-button" aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres"
-                            :disabled="!hasActiveFilters" @click="resetFilters"><RotateCcw :size="18" /></button>
+                            :disabled="!hasActiveFilters" @click="resetFilters"><RotateCcw :size="18" /><span>Réinitialiser</span></button>
                     </div>
                 </FilterPanel>
-                <div class="switcher flex-wrap mb-5" aria-label="Meilleure option" role="group">
-                    <button v-for="option in optionFilters" :key="option.value" :aria-pressed="bestOptionFilter === option.value"
-                        @click="bestOptionFilter = option.value">
-                        {{ option.label }} · {{ option.count }}
-                    </button>
-                </div>
-                <div v-if="filteredFavorites.length" class="result-list">
-                    <div class="favorite-cols result-labels">
-                        <span>Objet</span><span>Achat direct</span><span>Craft</span><span>Meilleure option</span>
+                <div class="min-w-0">
+                    <div class="switcher flex-wrap mb-5" aria-label="Meilleure option" role="group">
+                        <button v-for="option in optionFilters" :key="option.value" :aria-pressed="bestOptionFilter === option.value"
+                            @click="bestOptionFilter = option.value">
+                            {{ option.label }} · {{ option.count }}
+                        </button>
                     </div>
-                    <div v-for="favorite in filteredFavorites" :key="favorite.item.id" class="result-row">
-                        <div class="favorite-cols">
-                            <Link :href="route('items.show', favorite.item.id)" class="row-name hover:underline">
-                                <ItemImage :item="favorite.item" />
-                                <div><strong>{{ favorite.item.name }}</strong><small>Niv. {{ favorite.item.level }} · {{ favorite.item.type }}<template v-if="favorite.item.recipe?.quantity_produced > 1"> · Lot de {{ favorite.item.recipe.quantity_produced }}</template></small></div>
-                            </Link>
-                            <div><small class="mobile-info">Achat direct</small>{{ kamas(favorite.direct_price) }}</div>
-                            <div><small class="mobile-info">Craft</small>{{ kamas(favorite.craft_cost) }}</div>
-                            <div>
-                                <strong>{{ { craft: 'Crafter', buy: 'Acheter', unavailable: 'Sans estimation' }[favorite.best_option] }}</strong>
-                                <small v-if="favorite.savings > 0" class="block text-emerald-800 dark:text-emerald-200">{{ kamas(favorite.savings) }} d’économie</small>
-                            </div>
-                            <button class="icon-button" type="button" :disabled="removingIds.has(favorite.item.id)"
-                                :aria-label="'Retirer ' + favorite.item.name + ' des favoris'" @click="removeFavorite(favorite.item)">
-                                <StarOff :size="18" />
-                            </button>
+                    <div v-if="filteredFavorites.length" class="result-list">
+                        <div class="favorite-cols result-labels">
+                            <span>Objet</span><span>Achat direct</span><span>Craft</span><span>Meilleure option</span>
                         </div>
-                        <details v-if="favorite.craft_tree?.length" class="mt-2">
-                            <summary class="text-link cursor-pointer mb-1">Détail du craft</summary>
-                            <FavoriteTree :nodes="favorite.craft_tree" />
-                        </details>
+                        <div v-for="favorite in filteredFavorites" :key="favorite.item.id" class="result-row">
+                            <div class="favorite-cols">
+                                <Link :href="route('items.show', favorite.item.id)" class="row-name hover:underline">
+                                    <ItemImage :item="favorite.item" />
+                                    <div><strong>{{ favorite.item.name }}</strong><small>Niv. {{ favorite.item.level }} · {{ favorite.item.type }}<template v-if="favorite.item.recipe?.quantity_produced > 1"> · Lot de {{ favorite.item.recipe.quantity_produced }}</template></small></div>
+                                </Link>
+                                <div><small class="mobile-info">Achat direct</small>{{ kamas(favorite.direct_price) }}</div>
+                                <div><small class="mobile-info">Craft</small>{{ kamas(favorite.craft_cost) }}</div>
+                                <div>
+                                    <strong>{{ { craft: 'Crafter', buy: 'Acheter', unavailable: 'Sans estimation' }[favorite.best_option] }}</strong>
+                                    <small v-if="favorite.savings > 0" class="block text-emerald-800 dark:text-emerald-200">{{ kamas(favorite.savings) }} d’économie</small>
+                                </div>
+                                <button class="icon-button" type="button" :disabled="removingIds.has(favorite.item.id)"
+                                    :aria-label="'Retirer ' + favorite.item.name + ' des favoris'" @click="removeFavorite(favorite.item)">
+                                    <StarOff :size="18" />
+                                </button>
+                            </div>
+                            <details v-if="favorite.craft_tree?.length" class="mt-2">
+                                <summary class="text-link cursor-pointer mb-1">Détail du craft</summary>
+                                <FavoriteTree :nodes="favorite.craft_tree" />
+                            </details>
+                        </div>
                     </div>
-                </div>
-                <div v-else class="panel empty-state">
-                    Aucun favori ne correspond à ces filtres.
-                    <button class="text-link ml-2" @click="resetFilters">Afficher tous les favoris</button>
+                    <div v-else class="panel empty-state">
+                        Aucun favori ne correspond à ces filtres.
+                        <button class="text-link ml-2" @click="resetFilters">Afficher tous les favoris</button>
+                    </div>
                 </div>
             </template>
         </div>
@@ -190,7 +192,7 @@ const removeFavorite = (item) => {
 .favorite-cols > :nth-child(4) { padding-left: 1.2rem; }
 details summary::before { content: '+'; }
 details[open] summary::before { content: '−'; }
-@media (max-width: 760px) {
+@media (max-width: 1090px) {
     .favorite-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; }
     .favorite-cols.result-labels { display: none; }
     .result-row:nth-child(2) { border-top: 0; border-top-left-radius: 1rem; border-top-right-radius: 1rem; }

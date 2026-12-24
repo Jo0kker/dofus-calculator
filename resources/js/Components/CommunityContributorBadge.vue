@@ -17,7 +17,7 @@ const tier = computed(() => tiers.find(([min]) => (props.contributionCount || 0)
 </script>
 
 <template>
-    <span class="inline-flex max-w-full items-center gap-1 text-xs text-emerald-900 dark:text-emerald-200"
+    <span class="inline-flex max-w-full items-center gap-1 text-xs text-[var(--pine)]"
         :title="tier[1] + ' · ' + name + ' · ' + count + ' contributions'">
         <component :is="tier[2]" class="shrink-0" :size="14" aria-hidden="true" />
         <span class="truncate"><span :class="{ 'sr-only': compact }">{{ tier[1] }} · </span>{{ name }}</span>

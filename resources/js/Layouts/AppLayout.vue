@@ -52,7 +52,7 @@ function shortcut(event) {
         <meta head-key="description" name="description" content="Comparez le coût de fabrication des objets Dofus et les prix de votre serveur, puis trouvez les crafts les plus rentables.">
     </Head>
     <FlashToast />
-    <div class="site" @pointerdown.capture="notifyDesktop('focus')" @click.capture="openLinkedItem" @keydown="shortcut"
+    <div class="site" :class="{ framed: isDesktopFrame }" @pointerdown.capture="notifyDesktop('focus')" @click.capture="openLinkedItem" @keydown="shortcut"
         :style="isDesktopFrame ? { zoom: scale } : undefined">
         <a href="#contenu" class="skip-link">Aller au contenu</a>
         <Banner />

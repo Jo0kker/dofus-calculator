@@ -151,6 +151,6 @@ const formatKamas = (value) => new Intl.NumberFormat('fr-FR').format(Number(valu
 .hint { margin-top: .2rem; min-height: 1rem; font-size: .8rem; }
 .calc-button { min-height: 3rem; background: var(--surface); border-radius: .6rem; border: 1px solid var(--line); font-size: 1.1rem; font-weight: 700; }
 .operator { background: var(--tint); color: var(--pine); }
-.equals { background: var(--gold); color: #172f2b; }
+.equals { background: var(--gold); color: var(--midnight); }
 .calc-button:hover { color: white; background: var(--action-hover); }
 </style>

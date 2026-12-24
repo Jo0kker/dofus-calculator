@@ -71,6 +71,7 @@ const readStoredWindows = key => {
                 minimized: Boolean(windowState.minimized),
                 maximized: Boolean(windowState.maximized),
                 previousBounds: windowState.previousBounds || null,
+                side: ['left', 'right'].includes(windowState.side) ? windowState.side : null,
             };
         });
     } catch (error) {
@@ -157,6 +158,11 @@ export function useDesktopWindows() {
         };
 
         state.windows.push(windowState);
+        // Deux outils de comparaison s’ouvrent côte à côte si l’écran le permet.
+        const pair = visibleWindows.value;
+        if (pair.length === 2 && pair.every(entry => entry.component === 'priceWatch' || /^\/(items|favorites|calculator)\b/.test(entry.url))) {
+            tileWindows();
+        }
         persist();
         return windowState;
     };
@@ -190,8 +196,11 @@ export function useDesktopWindows() {
     // Le composant de déplacement borne x et y avec la taille courante.
     // Réduire une fenêtre avant de la déplacer, puis l’agrandir si besoin.
     const placeWindow = async (entry, bounds) => {
-        entry.w = Math.min(entry.w, bounds.w);
-        entry.h = Math.min(entry.h, bounds.h);
+        const workspace = getWorkspaceBounds();
+        const overflowsX = entry.x + bounds.w > workspace.width + 2 * DESKTOP_SAFE_MARGIN;
+        const overflowsY = entry.y + bounds.h > workspace.height + 2 * DESKTOP_SAFE_MARGIN;
+        entry.w = overflowsX ? MIN_WIDTH : Math.min(entry.w, bounds.w);
+        entry.h = overflowsY ? MIN_HEIGHT : Math.min(entry.h, bounds.h);
         await nextTick();
         entry.x = bounds.x;
         entry.y = bounds.y;
@@ -234,6 +243,7 @@ export function useDesktopWindows() {
             return;
         }
 
+        windowState.side = null;
         Object.assign(windowState, normalizeWindowBounds({
             ...windowState,
             ...bounds,
@@ -255,31 +265,37 @@ export function useDesktopWindows() {
         return normalizedScale;
     };
 
-    const tileWindows = async () => {
+    const tiledBounds = side => {
         const { width, height } = getWorkspaceBounds();
-        const halfWidth = Math.floor((width - DESKTOP_SAFE_MARGIN) / 2);
-        if (halfWidth < MIN_WIDTH) return;
+        const half = Math.floor((width - DESKTOP_SAFE_MARGIN) / 2);
+        if (!side || half < MIN_WIDTH) return null;
+        return {
+            x: side === 'right' ? half + 2 * DESKTOP_SAFE_MARGIN : DESKTOP_SAFE_MARGIN,
+            y: DESKTOP_SAFE_MARGIN, w: half, h: height,
+        };
+    };
 
+    const tileWindows = async () => {
         const pair = [...visibleWindows.value].sort((a, b) => b.z - a.z).slice(0, 2).reverse();
+        if (pair.length < 2 || !tiledBounds('left')) return;
         await Promise.all(pair.map((entry, index) => {
             entry.maximized = false;
             entry.previousBounds = null;
-            return placeWindow(entry, {
-                x: DESKTOP_SAFE_MARGIN + index * (halfWidth + DESKTOP_SAFE_MARGIN),
-                y: DESKTOP_SAFE_MARGIN, w: halfWidth, h: height,
-            });
+            entry.side = index ? 'right' : 'left';
+            return placeWindow(entry, tiledBounds(entry.side));
         }));
         persist();
     };
 
-    const fitWindows = () => {
+    const fitWindows = async () => {
         const { width, height } = getWorkspaceBounds();
-        state.windows.forEach(windowState => {
-            const bounds = windowState.maximized
+        await Promise.all(state.windows.map(entry => {
+            const bounds = entry.maximized
                 ? { x: DESKTOP_SAFE_MARGIN, y: DESKTOP_SAFE_MARGIN, w: width, h: height }
-                : normalizeWindowBounds(windowState);
-            placeWindow(windowState, bounds);
-        });
+                : tiledBounds(entry.side) || normalizeWindowBounds(entry);
+            return placeWindow(entry, bounds);
+        }));
+        persist();
     };
 
     const resetDesktop = () => {

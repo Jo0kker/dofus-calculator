@@ -44,6 +44,6 @@ const variation = computed(() => {
 
 <style scoped>
 .history-bars { display: flex; align-items: flex-end; gap: .25rem; height: 100px; margin: 1rem 0 .4rem; border-bottom: 1px solid var(--line); }
-.history-bars button { flex: 1; background: #98bcaa; border-radius: .26rem .26rem 0 0; min-height: 3px; max-width: 46px; }
+.history-bars button { flex: 1; background: var(--control); border-radius: 3px 3px 0 0; min-height: 3px; max-width: 46px; }
 .history-bars .active { background: var(--pine); }
 </style>

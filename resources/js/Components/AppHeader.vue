@@ -2,9 +2,10 @@
 import ThemeButton from '@/Components/ThemeButton.vue';
 import { computed, ref, onBeforeUnmount, onMounted } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { Menu, X, ChevronDown, LogOut, UserRound } from '@lucide/vue';
+import { LogOut, ArrowUpRight } from '@lucide/vue';
+import GameIcon from './GameIcon.vue';
+import ApplicationMark from './ApplicationMark.vue';
 import Brand from './Brand.vue';
-import ServerSelector from './ServerSelector.vue';
 import GlobalSearch from './GlobalSearch.vue';
 
 defineProps({ home: Boolean });
@@ -14,9 +15,10 @@ const menu = ref(false);
 const accountMenu = ref(null);
 const trigger = ref(null);
 const nav = [
-    ['items.index', 'Catalogue', 'Items/'],
-    ['calculator.index', 'Rentabilité', 'Calculator/'],
-    ['favorites.index', 'Favoris', 'Favorites/'],
+    ['home', 'Accueil', 'Home', 'home'],
+    ['items.index', 'Catalogue', 'Items/', 'bag'],
+    ['calculator.index', 'Rentabilité', 'Calculator/', 'profit'],
+    ['favorites.index', 'Favoris', 'Favorites/', 'favorite'],
 ];
 const account = computed(() => {
     const links = [
@@ -46,46 +48,44 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside));
 </script>
 
 <template>
-    <header class="app-header" :class="{ 'sticky-header': !home }" @keydown.esc="closeMenu"
+    <aside class="nav-rail" @keydown.esc="closeMenu"
         @focusout="!$event.currentTarget.contains($event.relatedTarget) && (menu = false)">
-        <div class="wrap header-inner" :class="{ 'header-home': home }">
-            <Brand />
-            <nav class="desktop-links" aria-label="Navigation principale">
-                <Link v-for="[name, label, prefix] in nav" :key="name" :href="route(name)"
-                    :aria-current="page.component.startsWith(prefix) ? 'page' : undefined">{{ label }}</Link>
-            </nav>
-            <GlobalSearch v-if="!home" />
-            <ServerSelector />
-            <template v-if="!user">
-                <Link :href="route('login')" class="header-login">Connexion</Link>
-                <Link :href="route('register')" class="button register-link">S’inscrire</Link>
+        <Link :href="route('home')" class="rail-logo" aria-label="Dofus Calculator, accueil"><ApplicationMark /></Link>
+        <nav class="tool-links" aria-label="Navigation principale">
+            <Link v-for="[name, label, prefix, icon] in nav" :key="name" :href="route(name)"
+                :aria-current="page.component.startsWith(prefix) ? 'page' : undefined">
+                <GameIcon :symbol="icon" />
+                <span>{{ label }}</span>
+            </Link>
+            <Link v-if="user?.interface_mode === 'desktop'" :href="route('desktop.index')" class="rail-desktop">
+                <GameIcon symbol="desktop" /><span>Bureau</span>
+            </Link>
+        </nav>
+        <ThemeButton class="rail-theme" />
+        <button ref="trigger" class="rail-account" type="button" :aria-expanded="menu" aria-controls="account-menu"
+            :aria-label="'Menu de navigation · ' + (user?.name || 'Connexion et inscription')" @click="menu = !menu">
+            <GameIcon symbol="user" />
+            <span class="truncate">{{ user?.name || 'Compte' }}</span>
+        </button>
+        <nav ref="accountMenu" v-show="menu" id="account-menu" class="account-menu" aria-label="Pages et compte" @click="menu = false">
+            <template v-if="user">
+                <Link v-for="[name, label] in account" :key="name" :href="route(name)">{{ label }}</Link>
+                <Link :href="route('logout')" method="post" as="button"><LogOut :size="16" />Déconnexion</Link>
             </template>
-            <button ref="trigger" class="menu-button" :class="{ 'only-mobile': !user }"
-                type="button" :aria-expanded="menu" aria-controls="account-menu" aria-label="Menu de navigation"
-                @click="menu = !menu">
-                <template v-if="user">
-                    <Menu class="nav-menu-icon" :size="20" />
-                    <UserRound class="account-icon" :size="18" />
-                    <span class="truncate">{{ user.name }}</span>
-                    <ChevronDown :size="15" />
-                </template>
-                <X v-else-if="menu" :size="22" />
-                <Menu v-else :size="22" />
-            </button>
-            <nav ref="accountMenu" v-show="menu" id="account-menu" class="account-menu" aria-label="Pages et compte" @click="menu = false">
-                <div class="mobile-links">
-                    <Link v-for="[name, label] in nav" :key="name" :href="route(name)">{{ label }}</Link>
-                </div>
-                <ThemeButton />
-                <template v-if="user">
-                    <Link v-for="[name, label] in account" :key="name" :href="route(name)">{{ label }}</Link>
-                    <Link :href="route('logout')" method="post" as="button"><LogOut :size="16" />Déconnexion</Link>
-                </template>
-                <template v-else>
-                    <Link :href="route('login')">Connexion</Link>
-                    <Link :href="route('register')">S’inscrire</Link>
-                </template>
-            </nav>
+            <template v-else>
+                <Link :href="route('login')">Connexion</Link>
+                <Link :href="route('register')">S’inscrire</Link>
+            </template>
+            <ThemeButton />
+            <Link :href="route('support')">Assistance <ArrowUpRight :size="16" /></Link>
+        </nav>
+    </aside>
+    <header v-if="!home" class="app-header">
+        <div class="wrap header-inner">
+            <Brand />
+            <GlobalSearch />
+            <Link v-if="!user" :href="route('login')" class="header-login">Connexion</Link>
+            <Link v-else :href="route('profile.show')" class="header-login truncate">{{ user.name }}</Link>
         </div>
     </header>
 </template>

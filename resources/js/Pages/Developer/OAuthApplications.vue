@@ -87,7 +87,7 @@ const formatDate = (date) => new Intl.DateTimeFormat('fr-FR', {
         <template #header>
             <div>
                 <h1 class="text-xl font-semibold text-gray-900 dark:text-gray-100">Applications</h1>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Créez et gérez les applications connectées à Dofus Calculator.</p>
+                <p class="mt-1 text-sm muted">Créez et gérez les applications connectées à Dofus Calculator.</p>
             </div>
         </template>
 
@@ -98,7 +98,7 @@ const formatDate = (date) => new Intl.DateTimeFormat('fr-FR', {
                         <div class="flex items-start justify-between gap-4">
                             <div>
                                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Créer une application</h2>
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ activeApplicationsCount }} application(s) active(s) sur {{ maxApplications }}.</p>
+                                <p class="mt-1 text-sm muted">{{ activeApplicationsCount }} application(s) active(s) sur {{ maxApplications }}.</p>
                             </div>
                         </div>
 
@@ -112,7 +112,7 @@ const formatDate = (date) => new Intl.DateTimeFormat('fr-FR', {
                             <div>
                                 <label for="oauth-redirects" class="text-sm font-medium text-gray-700 dark:text-gray-200">URL de redirection</label>
                                 <textarea id="oauth-redirects" v-model="createForm.redirect_uris" :disabled="!canCreate" rows="3" placeholder="https://mon-app.fr/oauth/callback" class="mt-2 block w-full rounded-xl border-gray-300 bg-white font-mono text-sm text-gray-900 shadow-sm focus:border-emerald-700 focus:ring-emerald-700 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
-                                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Une URL par ligne. HTTPS obligatoire, sauf localhost et les schémas d’application comme <code>monapp://callback</code>.</p>
+                                <p class="mt-2 text-xs muted">Une URL par ligne. HTTPS obligatoire, sauf localhost et les schémas d’application comme <code>monapp://callback</code>.</p>
                                 <InputError class="mt-2" :message="createForm.errors.redirect_uris" />
                             </div>
 
@@ -158,7 +158,7 @@ const formatDate = (date) => new Intl.DateTimeFormat('fr-FR', {
                     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 class="text-xl font-semibold text-gray-900 dark:text-white">{{ showRevoked ? 'Toutes les applications' : 'Vos applications' }}</h2>
-                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Le Client ID est public et peut être intégré à votre application.</p>
+                            <p class="mt-1 text-sm muted">Le Client ID est public et peut être intégré à votre application.</p>
                         </div>
                         <Link v-if="revokedApplicationsCount" :href="showRevoked ? route('developer.oauth-applications.index') : route('developer.oauth-applications.index', { archived: 1 })" preserve-scroll class="w-fit text-sm font-medium text-gray-500 transition hover:text-emerald-800 dark:text-gray-400 dark:hover:text-amber-300">
                             {{ showRevoked ? 'Masquer les applications supprimées' : `Voir les applications supprimées (${revokedApplicationsCount})` }}
