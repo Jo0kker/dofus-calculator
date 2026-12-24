@@ -161,7 +161,6 @@ function detachList() {
 .recipe-tabs button { font: 800 1.38rem/1.1 var(--title); text-transform: uppercase; color: var(--muted); padding-bottom: .7rem; border-bottom: 4px solid transparent; margin-bottom: -1px; }
 .recipe-tabs button[aria-pressed=true] { border-color: #edac22; color: var(--ink); }
 .ingredient { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: center; padding: .8rem 0; gap: .5rem; border-top: 1px solid var(--line); }
-.ingredient:has(.price-editor) { grid-template-columns: minmax(0, 1fr); }
 .ingredient:last-child { padding-bottom: 0; }
 .description { font-size: .92rem; max-width: 70ch; }
 @media (min-width: 996px) and (max-width: 1170px) {
