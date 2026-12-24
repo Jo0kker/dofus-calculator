@@ -3,7 +3,12 @@ vendor
 artifacts
 bootstrap/ssr
 .env
-.env.local
+.env.*
+auth.json
+storage/*.key
+storage/*.pem
+database/*.sqlite*
+public/build
 .git
 .gitignore
 .idea

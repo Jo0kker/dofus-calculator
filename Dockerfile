@@ -10,7 +10,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader --no-scripts
 
 # Build stage pour les assets JS
-FROM node:22.23.4-alpine AS frontend
+FROM node:22.24.0-alpine AS frontend
 
 WORKDIR /app
 
@@ -22,6 +22,8 @@ COPY package.json yarn.lock ./
 
 # Installer les dépendances Node
 RUN yarn install --frozen-lockfile
+# Conserver uniquement les dépendances du rendu serveur dans l’image finale.
+RUN yarn install --production --frozen-lockfile --offline --ignore-scripts --modules-folder /ssr_modules
 
 # Copier le code source ET les vendor (pour Ziggy)
 COPY . .
@@ -31,7 +33,7 @@ COPY --from=composer /app/vendor ./vendor
 RUN yarn build
 
 # Stage PHP principal
-FROM php:8.4.27-fpm-alpine
+FROM php:8.4.29-fpm-alpine
 
 COPY scripts/check-runtime-security.sh /usr/local/bin/check-runtime-security.sh
 RUN sh /usr/local/bin/check-runtime-security.sh php
@@ -55,18 +57,19 @@ RUN apk add --no-cache \
 RUN docker-php-ext-install pdo pdo_pgsql pgsql bcmath opcache
 
 # Install composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
 # Copy application files (exclude .env, use environment variables from Dokploy)
 COPY . .
-RUN rm -f .env
+RUN printf 'expose_php = Off\n' > "$PHP_INI_DIR/conf.d/privacy.ini" \
+    && printf '[www]\nlisten = 127.0.0.1:9000\n' > /usr/local/etc/php-fpm.d/zzzz-local.conf
 
 # Copy built assets from frontend stage
 COPY --from=frontend /app/public/build ./public/build
 COPY --from=frontend /app/bootstrap/ssr ./bootstrap/ssr
-COPY --from=frontend /app/node_modules ./node_modules
+COPY --from=frontend /ssr_modules ./node_modules
 COPY --from=frontend /usr/local/bin/node /usr/local/bin/node
 RUN sh /usr/local/bin/check-runtime-security.sh node
 

@@ -16,7 +16,7 @@ return [
     |
     */
 
-    'enabled' => env('TELESCOPE_ENABLED', true),
+    'enabled' => env('TELESCOPE_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------
@@ -116,6 +116,17 @@ return [
         'livewire*',
         'nova-api*',
         'pulse*',
+        'login',
+        'register',
+        'forgot-password',
+        'reset-password*',
+        'two-factor-challenge',
+        'user/*',
+        'oauth/*',
+        'auth/callback',
+        'api-tokens*',
+        'desktop/api/api-tokens*',
+        'developer/applications*',
     ],
 
     'ignore_commands' => [

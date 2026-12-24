@@ -13,7 +13,7 @@ class TrackApiUsage
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -74,12 +74,11 @@ class TrackApiUsage
      */
     private function sanitizeRequestData(Request $request): array
     {
-        $data = $request->all();
-
-        // Exclure les données sensibles
-        unset($data['password'], $data['token'], $data['api_token']);
-
-        return $data;
+        // Ne journaliser que les paramètres utiles aux statistiques, jamais les jetons
+        // ni les listes de prix envoyées par les clients.
+        return array_filter($request->only([
+            'server_id', 'item_id', 'type', 'level', 'page', 'per_page', 'include',
+        ]), 'is_scalar');
     }
 
     /**

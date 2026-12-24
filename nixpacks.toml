@@ -67,6 +67,8 @@ writeFileSync(outputConfigFile, newConfig);
 
 "start.sh" = '''
 #!/bin/bash
+set -e
+: "${APP_KEY:?APP_KEY doit être fournie par le gestionnaire de secrets}"
 
 # Nixpacks peut reutiliser un cache ou une version de runtime plus ancienne.
 sh /app/scripts/check-runtime-security.sh php node || exit 1
@@ -140,6 +142,7 @@ stderr_logfile=/var/log/worker-phpfpm.log
 
 "worker-laravel.conf" = '''
 [program:worker-laravel]
+user=www-data
 process_name=%(program_name)s_%(process_num)02d
 command=bash -c 'exec php -d memory_limit=${QUEUE_MEMORY_LIMIT:-512M} /app/artisan queue:work --sleep=3 --tries=3 --timeout=3600 --max-time=3600 --memory=450'
 autostart=true
@@ -155,6 +158,7 @@ stderr_logfile=/var/log/worker-laravel.log
 
 "worker-scheduler.conf" = '''
 [program:worker-scheduler]
+user=www-data
 process_name=%(program_name)s
 command=bash -c 'exec php -d memory_limit=${SCHEDULER_MEMORY_LIMIT:-256M} /app/artisan schedule:work'
 autostart=true
@@ -169,6 +173,7 @@ stderr_logfile=/var/log/worker-scheduler.log
 
 "worker-inertia-ssr.conf" = '''
 [program:inertia-ssr]
+user=www-data
 process_name=%(program_name)s_%(process_num)02d
 command=bash -c 'exec php /app/artisan inertia:start-ssr'
 autostart=true
@@ -190,6 +195,7 @@ pm.min_spare_servers = 4
 pm.max_spare_servers = 32
 pm.start_servers = 18
 clear_env = no
+php_admin_flag[expose_php] = off
 php_admin_value[post_max_size] = 100M
 php_admin_value[upload_max_filesize] = 100M
 '''
@@ -206,6 +212,7 @@ events {
 }
 
 http {
+    server_tokens off;
     # MIME types inline au lieu d'un fichier externe
     types {
         text/html                             html htm shtml;
@@ -226,10 +233,26 @@ http {
     index    index.html index.htm index.php;
 
     default_type application/octet-stream;
-    log_format   main '$remote_addr - $remote_user [$time_local]  $status '
-        '"$request" $body_bytes_sent "$http_referer" '
-        '"$http_user_agent" "$http_x_forwarded_for"';
-    access_log /var/log/nginx-access.log;
+    # Ne pas enregistrer les paramètres OAuth, jetons de réinitialisation
+    # ou URL de provenance dans les journaux d’accès.
+    map $request_uri $logged_resource {
+        default /;
+        ~^(/(?:api/)?[a-zA-Z0-9._-]+) $1;
+    }
+    log_format limited '$remote_addr [$time_local] "$request_method $logged_resource" $status $body_bytes_sent';
+
+    # Les noms des ressources Vite contiennent une empreinte de leur contenu.
+    map $uri $asset_cache {
+        default "";
+        ~^/build/assets/ "public, max-age=31536000, immutable";
+    }
+
+    # Inertia fournit sa propre politique avec un nonce pour chaque page.
+    map $upstream_http_content_security_policy $fallback_policy {
+        default "";
+        "" "base-uri 'self'; object-src 'none'; frame-ancestors 'self'";
+    }
+    access_log /var/log/nginx-access.log limited;
     error_log /var/log/nginx-error.log;
     sendfile     on;
     tcp_nopush   on;
@@ -246,7 +269,12 @@ http {
             root /app/public;
         )
 
-        add_header X-Content-Type-Options "nosniff";
+        add_header Cache-Control $asset_cache;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Content-Security-Policy $fallback_policy always;
 
         client_max_body_size 100M;
 
@@ -263,8 +291,13 @@ http {
 
         error_page 404 /index.php;
 
-        location ~ \.php$ {
+        location ~* \.php(?:/|$) {
+            return 404;
+        }
+
+        location = /index.php {
             fastcgi_pass 127.0.0.1:9000;
+            fastcgi_hide_header X-Powered-By;
             fastcgi_buffer_size 8k;
             fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
             # FastCGI params inline

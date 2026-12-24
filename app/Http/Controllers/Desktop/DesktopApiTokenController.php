@@ -34,7 +34,7 @@ class DesktopApiTokenController extends Controller
         return response()->json([
             'token' => $token->plainTextToken,
             'tokens' => $this->tokens($request),
-        ], 201);
+        ], 201)->header('Cache-Control', 'private, no-store');
     }
 
     public function destroy(Request $request, string $tokenId)

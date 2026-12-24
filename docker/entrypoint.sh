@@ -8,11 +8,7 @@ while ! nc -z ${DB_HOST:-localhost} ${DB_PORT:-5432}; do
 done
 echo "Database is ready!"
 
-# Générer la clé d'application si elle n'existe pas
-if [ -z "$APP_KEY" ]; then
-    echo "Generating application key..."
-    php artisan key:generate --force
-fi
+: "${APP_KEY:?APP_KEY doit être fournie par le gestionnaire de secrets}"
 
 # Lancer les migrations
 echo "Running migrations..."
@@ -22,18 +18,10 @@ php artisan migrate --force
 echo "Optimizing application..."
 php artisan config:clear
 
-# Debug AVANT cache
-echo "Variables d'env avant cache:"
-php artisan tinker --execute="echo config('app.url');"
-
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 php artisan event:cache
-
-# Debug APRÈS cache
-echo "Variables d'env après cache:"
-php artisan tinker --execute="echo config('app.url');"
 
 # Storage link
 php artisan storage:link 2>/dev/null || true
