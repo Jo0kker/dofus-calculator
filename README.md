@@ -4,12 +4,13 @@ Application web Laravel/Vue pour estimer les coûts de craft, suivre les prix de
 
 ## Fonctionnalités
 
-- recherche d'items et consultation des recettes
+- recherche globale avec suggestions et prix du serveur actif (`Ctrl K` ou `⌘ K`)
+- catalogue en liste ou en inventaire, fiches et listes de courses par quantité
 - calcul de coût de craft et estimation de rentabilité
 - mise à jour et modération des prix par serveur
 - favoris et espace personnel pour suivre les items utiles
 - API JSON pour lire les données et soumettre des prix
-- interface desktop/workspace pour les utilisateurs connectés
+- Bureau facultatif pour comparer les fiches et suivre des prix cibles
 
 ## Stack technique
 
@@ -33,7 +34,7 @@ Application web Laravel/Vue pour estimer les coûts de craft, suivre les prix de
 
 ### Option locale
 
-Prérequis : PHP 8.4, Composer, Node.js 22+, Yarn et PostgreSQL.
+L’image de référence utilise PHP 8.4.29, Node.js 22.24.0, Composer 2 et Yarn Classic. La base du site est PostgreSQL.
 
 1. `cp .env.example .env`
 2. `composer install`
@@ -53,9 +54,10 @@ Le projet inclut des commandes Artisan pour peupler les données Dofus :
 
 ## Validation locale
 
-- tests : `composer test`
-- build front : `yarn build`
-- formatage PHP : `./vendor/bin/pint --test`
+- Tests PHP avec `composer test`
+- Tests des prix et des listes de courses avec `node --test tests/Frontend/*.test.js`
+- Compilation du client et du rendu serveur avec `yarn build`
+- Contrôle du formatage PHP avec `./vendor/bin/pint --test`
 
 ## API
 
@@ -68,7 +70,7 @@ Les utilisateurs peuvent enregistrer leurs applications publiques depuis `/devel
 
 ## Déploiement
 
-Un push sur la branche `main` déclenche automatiquement le déploiement de l'application. Chaque environnement OAuth doit disposer de ses clés Passport et d’un client mobile public configuré avec son callback exact ; voir [docs/mobile-oauth.md](docs/mobile-oauth.md).
+Un push sur la branche `main` déclenche automatiquement le déploiement de l’application. Avant la mise en ligne, vérifier [la configuration du proxy, les secrets et la recette fonctionnelle](docs/refonte-marche.md). Chaque environnement OAuth utilise ses propres clés Passport et un client mobile public configuré avec son callback exact. Voir le [guide mobile](docs/mobile-oauth.md).
 
 ## Contribution
 
