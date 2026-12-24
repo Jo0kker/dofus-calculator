@@ -161,6 +161,9 @@ function toggleAll() {
     .verdict strong { font-size: 1.35rem; }
     .verdict p { font-size: .84rem; margin: 0; }
 }
+@media (max-width: 459px) {
+    .framed .verdict > strong { flex-basis: 100%; }
+}
 @media (max-width: 410px) {
     .comparison-bar { padding: .7rem; gap: .3rem; }
     .switcher button { font-size: .78rem; padding: .45rem .55rem; }

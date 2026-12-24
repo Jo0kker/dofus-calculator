@@ -29,6 +29,9 @@ const maximum = computed(() => Math.max(props.purchase || 0, props.cost || 0, 1)
 .meter > div { background: #7bc5ff; height: 100%; transition: width .18s ease-out; }
 .meter.craft > div { background: #81e3b2; }
 @media (min-width: 460px) and (max-width: 995px) {
-    .quotes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .quotes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: end; }
+}
+@media (min-width: 460px) and (max-width: 560px) {
+    .quotes strong { flex-basis: 100%; }
 }
 </style>

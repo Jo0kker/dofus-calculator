@@ -144,6 +144,8 @@ function detachList() {
 .item-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(225px, auto); gap: 1.15rem; align-items: center; margin: .9rem 0 1.6rem; overflow-wrap: anywhere; }
 .unit-label { font-size: .79rem; font-weight: 500; color: var(--muted); }
 .unit-price { max-width: 370px; border-left: 1px solid var(--control); padding-left: 1.5rem; }
+/* Aligner les comparaisons, même si seul le prix public affiche un contributeur. */
+.framed .unit-price { min-height: 6.75rem; display: grid; align-content: center; }
 .item-detail { display: grid; grid-template-columns: minmax(0, 1fr) max(34%, 350px); align-items: start; gap: 1.4rem; }
 .comparison { grid-column: 2; grid-row: 1/span 2; position: sticky; top: 100px; }
 .comparison:has(.calculation-detail) { position: static; }
@@ -177,9 +179,7 @@ function detachList() {
     .item-heading p { font-size: .85rem; margin-top: .2rem; }
     .unit-label { display: none; }
     .unit-price { max-width: none; grid-column: 1/-1; padding: .55rem .85rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
-}
-@media (min-width: 621px) and (max-width: 740px) {
-    .framed .unit-price { min-height: 83px; display: grid; align-content: center; }
+    .framed .unit-price { min-height: 5.5rem; }
 }
 @media (max-width: 620px) {
     .ingredient { grid-template-columns: minmax(0, 1fr); }

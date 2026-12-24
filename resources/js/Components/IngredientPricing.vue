@@ -93,6 +93,9 @@ function submit() {
 .price-editor { text-align: left; margin-top: .75rem; }
 .price-editor input { margin-top: 0; }
 .price-line button { background: var(--tint); color: var(--pine); }
+@media (min-width: 621px) and (max-width: 740px) {
+    .framed .pricing-main .price-line > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .65rem; }
+}
 @media (max-width: 620px) {
     .pricing { text-align: left; }
     .pricing-main strong { font-size: 1.3rem; }
