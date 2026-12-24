@@ -1020,10 +1020,17 @@ class DofusDBImportService
             return $value;
         };
 
+        // Un résultat partiel (id seul) ne doit ni écraser le nom connu
+        // ni interrompre la transaction PostgreSQL de la recette.
+        $name = $extractString($itemData['name'] ?? null);
+        if (! is_string($name) || trim($name) === '') {
+            return;
+        }
+
         $this->updateOrRestoreItem(
             ['dofusdb_id' => $itemData['id']],
             [
-                'name' => $extractString($itemData['name'] ?? null),
+                'name' => $name,
                 'type' => $extractString($itemData['type'] ?? null),
                 'category' => $extractString($itemData['category'] ?? null),
                 'level' => $itemData['level'] ?? null,

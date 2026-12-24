@@ -61,6 +61,7 @@ it('runs scheduled imports without Telescope recording and notifies Discord', fu
 });
 
 it('notifies Discord when the queue marks a running import as failed', function () {
+    $this->freezeSecond();
     Cache::put('import_recipes_status', 'running');
     Cache::put('import_recipes_started_at', now()->subMinute()->toIso8601String());
 

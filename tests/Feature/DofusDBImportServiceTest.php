@@ -373,7 +373,7 @@ it('restores an item and its recipe automatically when they return to DofusDB', 
     expect($result)
         ->deleted->toBe(0)
         ->deleted_items->toBe(0)
-        ->and(Item::find($item->id))->not->toBeNull()
+        ->and(Item::find($item->id)?->name)->toBe($item->name)
         ->and(Recipe::find($recipe->id))->not->toBeNull()
         ->and($favoriteOwner->favoriteItems()->whereKey($item->id)->exists())->toBeTrue();
 });
