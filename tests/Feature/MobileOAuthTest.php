@@ -7,21 +7,6 @@ use Laravel\Passport\AccessToken;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 
-beforeEach(function () {
-    $key = openssl_pkey_new([
-        'private_key_bits' => 2048,
-        'private_key_type' => OPENSSL_KEYTYPE_RSA,
-    ]);
-
-    openssl_pkey_export($key, $privateKey);
-    $publicKey = openssl_pkey_get_details($key)['key'];
-
-    config([
-        'passport.private_key' => $privateKey,
-        'passport.public_key' => $publicKey,
-    ]);
-});
-
 test('oauth authorization server metadata advertises the secure mobile flow', function () {
     $this->getJson(route('oauth.metadata'))
         ->assertOk()

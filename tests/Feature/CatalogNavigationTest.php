@@ -135,7 +135,7 @@ it('only opens the optional workspace for accounts that enabled it', function ()
 });
 
 it('invalidates cached pages after switching servers or profiles', function () {
-    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request())];
+    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())];
     $this->get('/', $headers)->assertOk()->assertJsonPath('encryptHistory', true);
     $this->get('/items', $headers)->assertOk()->assertJsonPath('clearHistory', false);
     $this->from('/items')->post('/server/select', ['server_id' => $this->draco->id]);
