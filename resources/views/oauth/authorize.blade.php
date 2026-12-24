@@ -44,7 +44,7 @@
 </head>
 <body>
 <main>
-    <img src="/favicon.svg" alt="" width="58" height="38" style="margin-bottom: 14px">
+    <img src="/kama.svg" alt="" width="58" height="38" style="margin-bottom: 14px">
     <h1>Autoriser {{ $client->name }} ?</h1>
     <p>L’application souhaite accéder à votre compte {{ config('app.name') }}.</p>
 

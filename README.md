@@ -82,7 +82,7 @@ Pour signaler une vulnérabilité, consultez [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-Ce projet est distribué sous licence [MIT](LICENSE).
+Ce projet est distribué sous licence [MIT](LICENSE). Les polices [Rubik](public/licenses/rubik.txt) et [Barlow Condensed](public/licenses/barlow-condensed.txt) sont livrées avec leur licence SIL Open Font License.
 
 ## Mentions
 

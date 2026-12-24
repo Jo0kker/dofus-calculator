@@ -21,7 +21,7 @@
 </head>
 <body>
 <main>
-    <img src="/favicon.svg" alt="" width="58" height="38" style="margin-bottom: 14px">
+    <img src="/kama.svg" alt="" width="58" height="38" style="margin-bottom: 14px">
     <h1>Connexion terminée</h1>
     <p>Revenez dans l’application pour finaliser la connexion.</p>
     <a id="open-app" href="{{ $callbackUrl }}">Revenir dans Dofus Calculator</a>

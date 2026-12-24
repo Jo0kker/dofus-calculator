@@ -36,7 +36,7 @@
 </head>
 <body>
     <main>
-        <a class="brand" href="/"><img src="/favicon.svg" width="58" height="38" alt=""><span>Dofus <em>Calculator</em></span></a>
+        <a class="brand" href="/"><img src="/kama.svg" width="58" height="38" alt=""><span>Dofus <em>Calculator</em></span></a>
         <strong>Erreur {{ $code }}</strong>
         <h1>{{ $title }}</h1>
         <p>{{ $detail }}</p>

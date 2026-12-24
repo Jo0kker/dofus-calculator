@@ -4,9 +4,9 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <!-- Favicon -->
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-        <link rel="alternate icon" href="/favicon.svg">
-        <link rel="mask-icon" href="/favicon.svg" color="#1a1b2f">
+        <link rel="icon" sizes="32x32" href="/favicon.ico">
+        <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
         <meta name="theme-color" content="#1a1b2f">
 
         <script nonce="{{ Vite::cspNonce() }}">
