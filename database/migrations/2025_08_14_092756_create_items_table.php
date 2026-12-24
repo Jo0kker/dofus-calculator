@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('image_url')->nullable();
             $table->json('metadata')->nullable();
             $table->timestamps();
-            
+
             $table->index('name');
             $table->index('type');
             $table->index('category');

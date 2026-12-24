@@ -18,7 +18,7 @@ return new class extends Migration
             $table->bigInteger('price');
             $table->foreignId('created_by')->constrained('users')->onDelete('cascade');
             $table->timestamps();
-            
+
             $table->index(['server_id', 'item_id']);
             $table->index('created_at');
         });

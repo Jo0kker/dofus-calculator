@@ -22,7 +22,7 @@ class AdminCommandController extends Controller
     {
         $lock = Cache::lock('import_recipes_lock', 10);
 
-        if (!$lock->get()) {
+        if (! $lock->get()) {
             return back()->with('error', 'Une action est déjà en cours, réessayez.');
         }
 

@@ -28,7 +28,7 @@ return new class extends Migration
             $table->dropColumn([
                 'dofusdb_id',
                 'language',
-                'mono_account'
+                'mono_account',
             ]);
         });
     }

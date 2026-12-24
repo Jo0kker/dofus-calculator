@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Item;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ItemApiController extends Controller
@@ -47,7 +48,7 @@ class ItemApiController extends Controller
      * ?dofusdb_id=in:289,290,291&include=prices,recipe&server_id=24   # Multiple filters with prices for server 24
      * ```
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -243,7 +244,7 @@ class ItemApiController extends Controller
      * /api/items/123?include=prices,recipe,metadata      # With all available data
      * ```
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function show(Request $request, Item $item)
     {
@@ -445,8 +446,8 @@ class ItemApiController extends Controller
      * /api/items/by-price-update?server_id=24&min_days_since_update=7        # Items never updated or not updated in last 7 days
      * ```
      *
-     * @param  \Illuminate\Http\Request  $request  The incoming HTTP request
-     * @return \Illuminate\Http\JsonResponse JSON response containing paginated items with price update information
+     * @param  Request  $request  The incoming HTTP request
+     * @return JsonResponse JSON response containing paginated items with price update information
      */
     public function byPriceUpdate(Request $request)
     {

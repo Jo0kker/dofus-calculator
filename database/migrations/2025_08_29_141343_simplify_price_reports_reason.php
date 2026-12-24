@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('price_reports', function (Blueprint $table) {
             $table->dropColumn('reason');
         });
-        
+
         Schema::table('price_reports', function (Blueprint $table) {
             // Rendre le commentaire obligatoire au lieu de la raison
             $table->text('comment')->nullable(false)->change();
@@ -29,7 +29,7 @@ return new class extends Migration
         Schema::table('price_reports', function (Blueprint $table) {
             $table->text('comment')->nullable()->change();
         });
-        
+
         Schema::table('price_reports', function (Blueprint $table) {
             $table->enum('reason', ['too_high', 'too_low', 'outdated', 'fake', 'other'])->default('other')->after('reported_by');
         });

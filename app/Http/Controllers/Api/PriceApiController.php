@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Services\PriceSubmissionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +18,7 @@ class PriceApiController extends Controller
      *
      * Updates prices for one or multiple items. Requires 'write' permission.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function store(Request $request)
     {
@@ -81,7 +82,7 @@ class PriceApiController extends Controller
      *
      * Updates prices for multiple items using their names. Requires 'write' permission.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function bulkUpdate(Request $request)
     {

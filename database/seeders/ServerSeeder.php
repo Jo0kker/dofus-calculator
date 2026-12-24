@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Server;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -53,9 +52,9 @@ class ServerSeeder extends Seeder
             'Thanatena',
             'Herdegrize',
             'Dodge',
-            'Grandapan'
+            'Grandapan',
         ];
-        
+
         foreach ($servers as $serverName) {
             Server::firstOrCreate(
                 ['name' => $serverName],

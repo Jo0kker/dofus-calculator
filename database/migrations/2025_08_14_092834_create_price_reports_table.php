@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('reported_by')->constrained('users')->onDelete('cascade');
             $table->text('reason')->nullable();
             $table->timestamps();
-            
+
             $table->unique(['item_price_id', 'reported_by']);
         });
     }

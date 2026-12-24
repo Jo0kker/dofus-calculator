@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Server;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class ServerApiController extends Controller
 {
@@ -13,7 +13,7 @@ class ServerApiController extends Controller
      *
      * Returns a list of all available Dofus servers with their details.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index()
     {
@@ -27,7 +27,7 @@ class ServerApiController extends Controller
                     'created_at' => $server->created_at,
                     'updated_at' => $server->updated_at,
                 ];
-            })
+            }),
         ]);
     }
 
@@ -36,8 +36,7 @@ class ServerApiController extends Controller
      *
      * Returns details for a specific Dofus server.
      *
-     * @param Server $server
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function show(Server $server)
     {
@@ -47,7 +46,7 @@ class ServerApiController extends Controller
                 'name' => $server->name,
                 'created_at' => $server->created_at,
                 'updated_at' => $server->updated_at,
-            ]
+            ],
         ]);
     }
 }

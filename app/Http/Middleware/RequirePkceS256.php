@@ -11,7 +11,7 @@ class RequirePkceS256
     /**
      * Require the secure PKCE variant and a CSRF state value on authorization requests.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {

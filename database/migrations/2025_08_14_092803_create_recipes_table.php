@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('profession')->nullable();
             $table->integer('profession_level')->nullable();
             $table->timestamps();
-            
+
             $table->index('profession');
             $table->index('profession_level');
         });

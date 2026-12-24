@@ -20,7 +20,7 @@ return new class extends Migration
             $table->enum('status', ['approved', 'pending_review', 'rejected'])->default('approved');
             $table->foreignId('created_by')->constrained('users')->onDelete('cascade');
             $table->timestamps();
-            
+
             $table->unique(['server_id', 'item_id']);
             $table->index('status');
             $table->index('reports_count');

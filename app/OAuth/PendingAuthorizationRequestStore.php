@@ -4,7 +4,11 @@ namespace App\OAuth;
 
 use Exception;
 use Illuminate\Http\Request;
+use Laravel\Passport\Bridge\Client;
+use Laravel\Passport\Bridge\Scope;
+use Laravel\Passport\Bridge\User;
 use Laravel\Passport\Exceptions\InvalidAuthTokenException;
+use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequestInterface;
 
 class PendingAuthorizationRequestStore
@@ -113,10 +117,10 @@ class PendingAuthorizationRequestStore
     private function unserialize(string $serializedRequest): AuthorizationRequestInterface
     {
         $authRequest = unserialize($serializedRequest, ['allowed_classes' => [
-            \League\OAuth2\Server\RequestTypes\AuthorizationRequest::class,
-            \Laravel\Passport\Bridge\Client::class,
-            \Laravel\Passport\Bridge\Scope::class,
-            \Laravel\Passport\Bridge\User::class,
+            AuthorizationRequest::class,
+            Client::class,
+            Scope::class,
+            User::class,
         ]]);
 
         if (! $authRequest instanceof AuthorizationRequestInterface) {

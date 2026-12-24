@@ -15,7 +15,7 @@ return new class extends Migration
             // Modifier la colonne reason pour avoir un enum au lieu de text
             $table->dropColumn('reason');
         });
-        
+
         Schema::table('price_reports', function (Blueprint $table) {
             $table->enum('reason', ['too_high', 'too_low', 'outdated', 'fake', 'other'])->default('other')->after('reported_by');
             $table->text('comment')->nullable()->after('reason');
@@ -34,11 +34,11 @@ return new class extends Migration
             $table->dropForeign(['reviewed_by']);
             $table->dropColumn(['comment', 'status', 'reviewed_by', 'reviewed_at']);
         });
-        
+
         Schema::table('price_reports', function (Blueprint $table) {
             $table->dropColumn('reason');
         });
-        
+
         Schema::table('price_reports', function (Blueprint $table) {
             $table->text('reason')->nullable();
         });

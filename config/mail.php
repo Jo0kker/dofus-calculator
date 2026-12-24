@@ -35,7 +35,6 @@ return [
     |
     */
 
-
     'mailers' => [
 
         'mailreacher' => [

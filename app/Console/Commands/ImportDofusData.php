@@ -31,46 +31,46 @@ class ImportDofusData extends Command
     public function handle(DofusDBImportService $importService)
     {
         $this->info('Starting DofusDB data import...');
-        
+
         $categories = $this->option('categories');
         $itemIds = $this->option('items');
         $withRecipes = $this->option('with-recipes');
         $limit = $this->option('limit');
-        
+
         // Déterminer quels items importer
-        if (!empty($categories)) {
-            $this->info('Importing categories: ' . implode(', ', $categories));
+        if (! empty($categories)) {
+            $this->info('Importing categories: '.implode(', ', $categories));
             $result = $importService->importSpecificCategories($categories);
-        } elseif (!empty($itemIds)) {
-            $this->info('Importing specific items: ' . implode(', ', $itemIds));
+        } elseif (! empty($itemIds)) {
+            $this->info('Importing specific items: '.implode(', ', $itemIds));
             $result = $importService->importItems(array_map('intval', $itemIds));
         } else {
             $maxItems = $limit ?: 1000;
-            $this->info('Importing all items (limit: ' . $maxItems . ')...');
+            $this->info('Importing all items (limit: '.$maxItems.')...');
             $result = $importService->importItems([], $maxItems);
         }
-        
+
         // Si l'option --with-recipes est présente, importer aussi les recettes
         if ($withRecipes) {
             $this->info('Importing recipes for the imported items...');
             $recipeResult = $importService->importRecipes([], true);
-            
+
             $result['imported'] += $recipeResult['imported'];
             $result['updated'] += $recipeResult['updated'];
             $result['errors'] = array_merge($result['errors'], $recipeResult['errors']);
         }
-        
-        $this->info("Import completed!");
+
+        $this->info('Import completed!');
         $this->info("- Items/Recipes imported: {$result['imported']}");
         $this->info("- Items/Recipes updated: {$result['updated']}");
-        
-        if (!empty($result['errors'])) {
+
+        if (! empty($result['errors'])) {
             $this->error('Errors encountered:');
             foreach ($result['errors'] as $error) {
                 $this->error("  - $error");
             }
         }
-        
+
         return 0;
     }
 }
