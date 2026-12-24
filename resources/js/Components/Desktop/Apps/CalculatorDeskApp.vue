@@ -145,55 +145,12 @@ const formatKamas = (value) => new Intl.NumberFormat('fr-FR').format(Number(valu
 </template>
 
 <style scoped>
-.calculator {
-    max-width: 20rem;
-    margin: 0 auto;
-    border: 1px solid #8f8a78;
-    background: #d8d2bd;
-    padding: 10px;
-    box-shadow: inset 1px 1px 0 #fff, 4px 4px 0 rgb(0 0 0 / .16);
-}
-.screen {
-    margin-bottom: 10px;
-    border: 1px solid #6f6a5b;
-    background: #f9fff0;
-    padding: 10px;
-    text-align: right;
-    box-shadow: inset 2px 2px 0 rgb(0 0 0 / .14);
-}
-.expression {
-    min-height: 2rem;
-    overflow-wrap: anywhere;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 1.35rem;
-    font-weight: 900;
-    color: #102a43;
-}
-.hint {
-    margin-top: 3px;
-    min-height: 1rem;
-    color: #5f6b7a;
-    font-size: .7rem;
-    font-weight: 700;
-}
-.calc-button {
-    min-height: 3rem;
-    border: 1px solid #555;
-    background: linear-gradient(#fff, #cac3b3);
-    box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #8a8375;
-    font-size: 1rem;
-    font-weight: 900;
-}
-.calc-button:active {
-    box-shadow: inset -1px -1px 0 #fff, inset 1px 1px 0 #8a8375;
-}
-.operator,
-.equals {
-    background: linear-gradient(#dbeafe, #93c5fd);
-    color: #0b3f88;
-}
-.equals {
-    background: linear-gradient(#bbf7d0, #4ade80);
-    color: #14532d;
-}
+.calculator { max-width: 22rem; margin-inline: auto; }
+.screen { margin-bottom: .85rem; padding: 1rem; text-align: right; border-radius: .7rem; background: var(--action); color: white; }
+.expression { min-height: 2rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-size: 1.65rem; font-weight: 700; }
+.hint { margin-top: .2rem; min-height: 1rem; font-size: .8rem; }
+.calc-button { min-height: 3rem; background: var(--surface); border-radius: .6rem; border: 1px solid var(--line); font-size: 1.1rem; font-weight: 700; }
+.operator { background: var(--tint); color: var(--pine); }
+.equals { background: var(--gold); color: #172f2b; }
+.calc-button:hover { color: white; background: var(--action-hover); }
 </style>

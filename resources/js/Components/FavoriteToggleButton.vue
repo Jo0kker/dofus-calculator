@@ -8,8 +8,8 @@
         :class="[
             'inline-flex shrink-0 items-center justify-center rounded-full p-2 transition-colors',
             isFavorite
-                ? 'bg-yellow-100 text-yellow-600 hover:bg-yellow-200'
-                : 'bg-gray-100 text-gray-400 hover:bg-gray-200 hover:text-gray-600',
+                ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25'
+                : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700 dark:bg-emerald-50/10 dark:text-emerald-100/70 dark:hover:bg-emerald-50/20',
             saving ? 'cursor-wait opacity-60' : '',
         ]"
         @click.stop.prevent="toggleFavorite"

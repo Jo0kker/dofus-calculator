@@ -7,6 +7,7 @@ const MIN_DESKTOP_SCALE = 0.75;
 const MAX_DESKTOP_SCALE = 1.1;
 
 export function normalizeDesktopScale(value, fallback = DEFAULT_DESKTOP_SCALE) {
+    if (value == null || value === '') return fallback;
     const numericValue = Number(value);
 
     if (!Number.isFinite(numericValue)) {
@@ -17,35 +18,37 @@ export function normalizeDesktopScale(value, fallback = DEFAULT_DESKTOP_SCALE) {
 }
 
 export function getStoredDesktopScale() {
-    if (typeof window === 'undefined') {
+    try {
+        return normalizeDesktopScale(window.localStorage.getItem(DESKTOP_SCALE_STORAGE_KEY));
+    } catch {
         return DEFAULT_DESKTOP_SCALE;
     }
-
-    return normalizeDesktopScale(window.localStorage.getItem(DESKTOP_SCALE_STORAGE_KEY));
 }
 
 export function storeDesktopScale(scale) {
-    if (typeof window === 'undefined') {
-        return DEFAULT_DESKTOP_SCALE;
+    const normalized = normalizeDesktopScale(scale);
+    try {
+        window.localStorage.setItem(DESKTOP_SCALE_STORAGE_KEY, String(normalized));
+    } catch {
+        // Le réglage reste disponible pendant la session.
     }
-
-    const normalizedScale = normalizeDesktopScale(scale);
-    window.localStorage.setItem(DESKTOP_SCALE_STORAGE_KEY, String(normalizedScale));
-
-    return normalizedScale;
+    return normalized;
 }
 
 export function withDesktopFrame(url, options = {}) {
-    if (!url) {
-        return withDesktopFrame('/', options);
-    }
+    if (!url) return null;
 
-    if (url.startsWith('http')) {
-        return url;
+    // Les fenêtres du bureau restent sur les pages du site.
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://localhost';
+    let target;
+    try {
+        target = new URL(url, origin);
+    } catch {
+        return null;
     }
-
-    const [path, query = ''] = url.split('?');
-    const params = new URLSearchParams(query);
+    if (target.origin !== origin || !/^\/(items(\/\d+)?|calculator|favorites|api-tokens)$/.test(target.pathname)) return null;
+    const path = target.pathname;
+    const params = target.searchParams;
     params.set('desktop_frame', '1');
     params.set('desktop_scale', String(normalizeDesktopScale(options.scale ?? getStoredDesktopScale())));
 
@@ -55,46 +58,19 @@ export function withDesktopFrame(url, options = {}) {
 export function useDesktopBridge() {
     const page = usePage();
 
-    const isDesktopFrame = computed(() => {
-        if (typeof window === 'undefined') {
-            return false;
-        }
+    const isDesktopFrame = computed(() => typeof window !== 'undefined'
+        && window.self !== window.top && page.props.auth?.user?.interface_mode === 'desktop');
 
-        return window.self !== window.top || new URLSearchParams(window.location.search).get('desktop_frame') === '1';
-    });
-
-    const isDesktopUser = computed(() => page.props.auth?.user?.interface_mode === 'desktop');
-
-    const openDesktopWindow = ({ title, url, id, width = 980, height = 680 }) => {
-        if (typeof window === 'undefined') {
-            return false;
-        }
-
-        if (!isDesktopFrame.value && !isDesktopUser.value) {
-            return false;
-        }
-
-        const payload = {
-            type: 'dofus-desktop:open-window',
-            title,
-            url: withDesktopFrame(url),
-            id,
-            width,
-            height,
-        };
-
-        if (window.self !== window.top) {
-            window.parent.postMessage(payload, window.location.origin);
-            return true;
-        }
-
-        window.dispatchEvent(new CustomEvent('dofus-desktop:open-window', { detail: payload }));
+    function notifyDesktop(action, data = {}) {
+        if (!isDesktopFrame.value) return false;
+        window.parent.postMessage({ ...data, action, type: 'dofus-desktop' }, window.location.origin);
         return true;
-    };
+    }
 
-    return {
-        isDesktopFrame,
-        isDesktopUser,
-        openDesktopWindow,
-    };
+    function openDesktopWindow(options) {
+        if (!withDesktopFrame(options.url)) return false;
+        return notifyDesktop('open', options);
+    }
+
+    return { isDesktopFrame, openDesktopWindow, notifyDesktop };
 }

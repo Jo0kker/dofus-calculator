@@ -1,166 +1,49 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useServerSelection } from '@/Composables/useServerSelection';
+import { kamas } from '@/pricing';
+
+const props = defineProps({ item: Object });
+const { selectedServerId } = useServerSelection();
+const day = 86400000;
+const selected = ref(null);
+const date = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+const history = computed(() => (props.item.price_histories ?? [])
+    .filter(row => row.server_id === selectedServerId.value && Date.parse(row.created_at) >= Date.now() - 30 * day)
+    .reverse());
+const maximum = computed(() => Math.max(...history.value.map(row => row.price)));
+const minimum = computed(() => Math.min(...history.value.map(row => row.price)));
+const current = computed(() => history.value[selected.value] ?? history.value.at(-1));
+const variation = computed(() => {
+    const week = history.value.filter(row => Date.parse(row.created_at) >= Date.now() - 7 * day);
+    if (week.length < 2 || !week[0].price) return '–';
+    const diff = (week.at(-1).price - week[0].price) / week[0].price;
+    return diff.toLocaleString('fr-FR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+});
+</script>
+
 <template>
-    <div class="space-y-4">
-        <div v-if="!selectedServer" class="text-center py-4">
-            <p class="text-gray-500 text-sm">
-                Sélectionnez un serveur pour voir l'historique des prix
-            </p>
+    <p v-if="!history.length" class="text-sm muted">Aucun relevé sur les 30 derniers jours.</p>
+    <div v-else class="text-sm">
+        <p class="muted">30 derniers jours · {{ history.length }} relevé{{ history.length > 1 ? 's' : '' }}</p>
+        <div class="history-bars" @mouseleave="selected = null">
+            <button v-for="(row, index) in history" :key="row.id" type="button"
+                :aria-label="date.format(new Date(row.created_at)) + ', ' + kamas(row.price)"
+                :class="{ active: current.id === row.id }"
+                :style="{ height: (row.price / maximum) * 100 + '%' }"
+                @focus="selected = index" @blur="selected = null" @mouseenter="selected = index" @click="selected = index" />
         </div>
-        
-        <div v-else-if="!priceHistory || priceHistory.length === 0" class="text-center py-4">
-            <p class="text-gray-500 text-sm">
-                Aucun historique de prix disponible pour ce serveur
-            </p>
-        </div>
-        
-        <div v-else>
-            <!-- Graphique simple avec les prix récents -->
-            <div class="bg-gray-50 rounded-lg p-4">
-                <h4 class="text-sm font-semibold text-gray-700 mb-3">Évolution sur 30 jours</h4>
-                
-                <!-- Version simple avec barres -->
-                <div class="flex items-end space-x-1" style="height: 120px;">
-                    <div 
-                        v-for="(price, index) in normalizedPrices" 
-                        :key="index"
-                        class="flex-1 bg-blue-500 hover:bg-blue-600 transition-colors rounded-t"
-                        :style="{ height: `${price.height}%` }"
-                        :title="`${formatDate(price.date)}: ${formatNumber(price.value)} K`"
-                    ></div>
-                </div>
-                
-                <div class="flex justify-between mt-2 text-xs text-gray-500">
-                    <span>{{ formatShortDate(oldestDate) }}</span>
-                    <span>{{ formatShortDate(newestDate) }}</span>
-                </div>
-            </div>
-            
-            <!-- Statistiques -->
-            <div class="grid grid-cols-2 gap-3">
-                <div class="bg-white border rounded-lg p-3">
-                    <div class="text-xs text-gray-600">Prix actuel</div>
-                    <div class="text-lg font-bold text-blue-600">
-                        {{ formatNumber(currentPrice) }} K
-                    </div>
-                </div>
-                
-                <div class="bg-white border rounded-lg p-3">
-                    <div class="text-xs text-gray-600">Variation 7j</div>
-                    <div class="text-lg font-bold" :class="variation7d >= 0 ? 'text-green-600' : 'text-red-600'">
-                        {{ variation7d >= 0 ? '+' : '' }}{{ variation7d.toFixed(1) }}%
-                    </div>
-                </div>
-                
-                <div class="bg-white border rounded-lg p-3">
-                    <div class="text-xs text-gray-600">Prix min (30j)</div>
-                    <div class="text-lg font-bold text-gray-700">
-                        {{ formatNumber(minPrice) }} K
-                    </div>
-                </div>
-                
-                <div class="bg-white border rounded-lg p-3">
-                    <div class="text-xs text-gray-600">Prix max (30j)</div>
-                    <div class="text-lg font-bold text-gray-700">
-                        {{ formatNumber(maxPrice) }} K
-                    </div>
-                </div>
-            </div>
-        </div>
+        <p class="flex justify-between mb-4"><span>{{ date.format(new Date(current.created_at)) }}</span><strong>{{ kamas(current.price) }}</strong></p>
+        <dl class="border-t pt-3 grid grid-cols-2 gap-2">
+            <dt class="muted">Minimum</dt><dd class="text-right font-semibold">{{ kamas(minimum) }}</dd>
+            <dt class="muted">Maximum</dt><dd class="text-right font-semibold">{{ kamas(maximum) }}</dd>
+            <dt class="muted">Variation sur 7 j</dt><dd class="text-right font-semibold">{{ variation }}</dd>
+        </dl>
     </div>
 </template>
 
-<script setup>
-import { ref, computed, watch } from 'vue';
-import { useServerSelection } from '@/Composables/useServerSelection';
-
-const props = defineProps({
-    item: Object,
-});
-
-const { selectedServer, selectedServerId } = useServerSelection();
-
-// Calculer l'historique filtré pour le serveur sélectionné
-const priceHistory = computed(() => {
-    if (!selectedServerId.value || !props.item.price_histories) return [];
-    
-    return props.item.price_histories
-        .filter(h => h.server_id === selectedServerId.value)
-        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-});
-
-// Prix actuel
-const currentPrice = computed(() => {
-    if (!selectedServerId.value || !props.item.prices) return 0;
-    const price = props.item.prices.find(p => p.server_id === selectedServerId.value);
-    return price ? price.price : 0;
-});
-
-// Statistiques
-const minPrice = computed(() => {
-    if (priceHistory.value.length === 0) return 0;
-    return Math.min(...priceHistory.value.map(h => h.price));
-});
-
-const maxPrice = computed(() => {
-    if (priceHistory.value.length === 0) return 0;
-    return Math.max(...priceHistory.value.map(h => h.price));
-});
-
-const oldestDate = computed(() => {
-    if (priceHistory.value.length === 0) return null;
-    return priceHistory.value[0].created_at;
-});
-
-const newestDate = computed(() => {
-    if (priceHistory.value.length === 0) return null;
-    return priceHistory.value[priceHistory.value.length - 1].created_at;
-});
-
-// Normaliser les prix pour l'affichage en barres
-const normalizedPrices = computed(() => {
-    if (priceHistory.value.length === 0) return [];
-    
-    const max = maxPrice.value;
-    const min = minPrice.value;
-    const range = max - min || 1;
-    
-    return priceHistory.value.map(h => ({
-        date: h.created_at,
-        value: h.price,
-        height: ((h.price - min) / range) * 80 + 20, // Entre 20% et 100%
-    }));
-});
-
-// Variation sur 7 jours
-const variation7d = computed(() => {
-    if (priceHistory.value.length < 2) return 0;
-    
-    const now = new Date();
-    const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
-    
-    const recentPrices = priceHistory.value.filter(h => 
-        new Date(h.created_at) >= sevenDaysAgo
-    );
-    
-    if (recentPrices.length < 2) return 0;
-    
-    const oldPrice = recentPrices[0].price;
-    const newPrice = recentPrices[recentPrices.length - 1].price;
-    
-    return ((newPrice - oldPrice) / oldPrice) * 100;
-});
-
-const formatNumber = (num) => {
-    return new Intl.NumberFormat('fr-FR').format(Math.round(num));
-};
-
-const formatDate = (date) => {
-    const d = new Date(date);
-    return d.toLocaleDateString('fr-FR');
-};
-
-const formatShortDate = (date) => {
-    if (!date) return '';
-    const d = new Date(date);
-    return `${d.getDate()}/${d.getMonth() + 1}`;
-};
-</script>
+<style scoped>
+.history-bars { display: flex; align-items: flex-end; gap: .25rem; height: 100px; margin: 1rem 0 .4rem; border-bottom: 1px solid var(--line); }
+.history-bars button { flex: 1; background: #98bcaa; border-radius: .26rem .26rem 0 0; min-height: 3px; max-width: 46px; }
+.history-bars .active { background: var(--pine); }
+</style>

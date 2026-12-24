@@ -9,40 +9,18 @@ use Illuminate\Support\Collection;
 
 class FavoriteAnalysisService
 {
+    public function __construct(private readonly RecipePricingLoader $pricing) {}
+
     public function forUser(User $user, ?Server $server, bool $includeCraftTree = true): Collection
     {
-        $relations = ['recipe'];
-
-        if ($server) {
-            $serverId = $server->id;
-            $personalPricesForUser = fn ($query) => $query
-                ->where('user_id', $user->id)
-                ->where('server_id', $serverId);
-            $preferencesForUser = fn ($query) => $query
-                ->where('user_id', $user->id)
-                ->where('server_id', $serverId);
-            $approvedPricesForServer = fn ($query) => $query
-                ->where('server_id', $serverId)
-                ->where('status', 'approved')
-                ->orderBy('updated_at', 'desc');
-
-            $relations = [
-                'recipe.ingredients.recipe.ingredients.prices' => $approvedPricesForServer,
-                'recipe.ingredients.prices' => $approvedPricesForServer,
-                'prices' => $approvedPricesForServer,
-                'personalPrices' => $personalPricesForUser,
-                'pricePreferences' => $preferencesForUser,
-                'recipe.ingredients.personalPrices' => $personalPricesForUser,
-                'recipe.ingredients.pricePreferences' => $preferencesForUser,
-                'recipe.ingredients.recipe.ingredients.personalPrices' => $personalPricesForUser,
-                'recipe.ingredients.recipe.ingredients.pricePreferences' => $preferencesForUser,
-            ];
-        }
-
         $favorites = $user->favoriteItems()
-            ->with($relations)
+            ->with('recipe')
             ->orderByPivot('created_at', 'desc')
             ->get();
+
+        if ($server) {
+            $this->pricing->load($favorites, $server, $user);
+        }
 
         return $favorites->map(fn (Item $item) => $server
             ? $this->analyze($item, $server, $user, $includeCraftTree)
@@ -55,21 +33,18 @@ class FavoriteAnalysisService
         $directPrice = $item->getPriceForServer($server, $user);
 
         if ($directPrice) {
-            $analysis['direct_price'] = $directPrice->price;
+            $analysis['direct_price'] = $directPrice->price * max(1, $item->recipe?->quantity_produced);
         }
 
         if ($item->recipe) {
-            $calculated = [];
-            $craftCost = $item->recipe->calculateCost($server, $calculated, $user);
-            if ($craftCost !== null) {
-                $analysis['craft_cost'] = $craftCost;
-                if ($includeCraftTree) {
-                    $analysis['craft_tree'] = $this->buildCraftTree($item, $server, $calculated, $user);
-                }
+            $plan = $item->recipe->costBreakdown($server, $user);
+            $analysis['craft_cost'] = $plan['total'];
+            if ($includeCraftTree && $plan['total'] !== null) {
+                $analysis['craft_tree'] = $this->buildCraftTree($plan);
             }
         }
 
-        if ($analysis['direct_price'] && $analysis['craft_cost']) {
+        if ($analysis['direct_price'] !== null && $analysis['craft_cost'] !== null) {
             if ($analysis['craft_cost'] < $analysis['direct_price']) {
                 $analysis['best_option'] = 'craft';
                 $analysis['savings'] = $analysis['direct_price'] - $analysis['craft_cost'];
@@ -77,9 +52,9 @@ class FavoriteAnalysisService
                 $analysis['best_option'] = 'buy';
                 $analysis['savings'] = $analysis['craft_cost'] - $analysis['direct_price'];
             }
-        } elseif ($analysis['direct_price']) {
+        } elseif ($analysis['direct_price'] !== null) {
             $analysis['best_option'] = 'buy';
-        } elseif ($analysis['craft_cost']) {
+        } elseif ($analysis['craft_cost'] !== null) {
             $analysis['best_option'] = 'craft';
         }
 
@@ -98,58 +73,20 @@ class FavoriteAnalysisService
         ];
     }
 
-    private function buildCraftTree(Item $item, Server $server, array &$calculated, User $user): array
+    private function buildCraftTree(array $plan): array
     {
-        if (! $item->recipe) {
-            return [];
-        }
-
         $tree = [];
-        foreach ($item->recipe->ingredients as $ingredient) {
-            $ingredientData = [
-                'item' => $ingredient,
-                'quantity' => $ingredient->pivot->quantity,
-                'direct_price' => null,
-                'craft_cost' => null,
-                'chosen_method' => 'unavailable',
-                'subtree' => [],
+        foreach ($plan['ingredients'] as $entry) {
+            $tree[] = [
+                'item' => $entry['item']->only('id', 'name', 'image_url'),
+                'quantity' => $entry['quantity'],
+                'direct_price' => $entry['direct']?->price,
+                'craft_count' => $entry['craftCount'],
+                'craft_cost' => $entry['craftCost'],
+                'total_price' => $entry['total'],
+                'chosen_method' => $entry['method'],
+                'subtree' => $entry['subtree'] ? $this->buildCraftTree($entry['subtree']) : [],
             ];
-
-            $directPrice = $ingredient->getPriceForServer($server, $user);
-            if ($directPrice) {
-                $ingredientData['direct_price'] = $directPrice->price;
-            }
-
-            if ($ingredient->recipe) {
-                if (! isset($calculated[$ingredient->id])) {
-                    $craftCost = $ingredient->recipe->calculateCost($server, $calculated, $user);
-                    if ($craftCost !== null) {
-                        $calculated[$ingredient->id] = $craftCost;
-                    }
-                }
-
-                if (isset($calculated[$ingredient->id])) {
-                    $ingredientData['craft_cost'] = $calculated[$ingredient->id];
-
-                    if ($ingredientData['direct_price']) {
-                        if ($ingredientData['craft_cost'] < $ingredientData['direct_price']) {
-                            $ingredientData['chosen_method'] = 'craft';
-                            $ingredientData['subtree'] = $this->buildCraftTree($ingredient, $server, $calculated, $user);
-                        } else {
-                            $ingredientData['chosen_method'] = 'buy';
-                        }
-                    } else {
-                        $ingredientData['chosen_method'] = 'craft';
-                        $ingredientData['subtree'] = $this->buildCraftTree($ingredient, $server, $calculated, $user);
-                    }
-                }
-            }
-
-            if ($ingredientData['chosen_method'] === 'unavailable' && $ingredientData['direct_price']) {
-                $ingredientData['chosen_method'] = 'buy';
-            }
-
-            $tree[] = $ingredientData;
         }
 
         return $tree;

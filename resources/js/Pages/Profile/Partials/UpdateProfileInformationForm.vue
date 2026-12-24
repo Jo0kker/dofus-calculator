@@ -79,11 +79,11 @@ const clearPhotoFileInput = () => {
 <template>
     <FormSection @submitted="updateProfileInformation">
         <template #title>
-            Profile Information
+            Informations personnelles
         </template>
 
         <template #description>
-            Update your account's profile information and email address.
+            Modifiez votre nom, votre adresse e-mail et vos options d’affichage.
         </template>
 
         <template #form>
@@ -114,7 +114,7 @@ const clearPhotoFileInput = () => {
                 </div>
 
                 <SecondaryButton class="mt-2 me-2" type="button" @click.prevent="selectNewPhoto">
-                    Select A New Photo
+                    Choisir une photo
                 </SecondaryButton>
 
                 <SecondaryButton
@@ -123,7 +123,7 @@ const clearPhotoFileInput = () => {
                     class="mt-2"
                     @click.prevent="deletePhoto"
                 >
-                    Remove Photo
+                    Supprimer la photo
                 </SecondaryButton>
 
                 <InputError :message="form.errors.photo" class="mt-2" />
@@ -131,7 +131,7 @@ const clearPhotoFileInput = () => {
 
             <!-- Name -->
             <div class="col-span-6 sm:col-span-4">
-                <InputLabel for="name" value="Name" />
+                <InputLabel for="name" value="Nom" />
                 <TextInput
                     id="name"
                     v-model="form.name"
@@ -145,7 +145,7 @@ const clearPhotoFileInput = () => {
 
             <!-- Email -->
             <div class="col-span-6 sm:col-span-4">
-                <InputLabel for="email" value="Email" />
+                <InputLabel for="email" value="Adresse e-mail" />
                 <TextInput
                     id="email"
                     v-model="form.email"
@@ -158,7 +158,7 @@ const clearPhotoFileInput = () => {
 
                 <div v-if="$page.props.jetstream.hasEmailVerification && user.email_verified_at === null">
                     <p class="text-sm mt-2 dark:text-white">
-                        Your email address is unverified.
+                        Votre adresse e-mail reste à vérifier.
 
                         <Link
                             :href="route('verification.send')"
@@ -167,29 +167,29 @@ const clearPhotoFileInput = () => {
                             class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800"
                             @click.prevent="sendEmailVerification"
                         >
-                            Click here to re-send the verification email.
+                            Renvoyer le lien de vérification
                         </Link>
                     </p>
 
                     <div v-show="verificationLinkSent" class="mt-2 font-medium text-sm text-green-600 dark:text-green-400">
-                        A new verification link has been sent to your email address.
+                        Un nouveau lien de vérification a été envoyé.
                     </div>
                 </div>
             </div>
 
             <!-- Interface Mode -->
             <div class="col-span-6 sm:col-span-4">
-                <InputLabel for="interface_mode" value="Template du site" />
+                <InputLabel for="interface_mode" value="Bureau multi-fenêtres" />
                 <select
                     id="interface_mode"
                     v-model="form.interface_mode"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                    class="field"
                 >
-                    <option value="classic">Classique</option>
-                    <option value="desktop">Bureau multi-fenêtres</option>
+                    <option value="classic">Désactivé</option>
+                    <option value="desktop">Activé</option>
                 </select>
-                <p class="mt-2 text-sm text-gray-500">
-                    Le mode bureau permet d'ouvrir plusieurs pages/items dans des fenêtres internes, sans multiplier les onglets du navigateur.
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                    Une fois activé, le bureau est accessible dans le menu du compte. Il permet de consulter plusieurs objets côte à côte.
                 </p>
                 <InputError :message="form.errors.interface_mode" class="mt-2" />
             </div>
@@ -197,11 +197,11 @@ const clearPhotoFileInput = () => {
 
         <template #actions>
             <ActionMessage :on="form.recentlySuccessful" class="me-3">
-                Saved.
+                Modifications enregistrées.
             </ActionMessage>
 
             <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                Save
+                Enregistrer
             </PrimaryButton>
         </template>
     </FormSection>

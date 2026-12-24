@@ -1,8 +1,12 @@
 <script setup>
+import { ref, watch } from 'vue';
+import { Minus, Maximize2, Minimize2, X } from '@lucide/vue';
+import { useServerSelection } from '@/Composables/useServerSelection';
 import VueDraggableResizable from 'vue-draggable-resizable';
 import 'vue-draggable-resizable/style.css';
 import { desktopAppComponents } from '@/Components/Desktop/desktopApps';
 
+const { selectedServerId } = useServerSelection();
 const props = defineProps({
     windowState: {
         type: Object,
@@ -26,6 +30,34 @@ const emit = defineEmits([
     'update-bounds',
     'open-app',
 ]);
+
+const frame = ref(null);
+const revision = ref(0);
+const refreshing = ref(false);
+
+// Laisser Inertia actualiser les prix sans perdre la quantité saisie ni les filtres.
+// Une fenêtre encore en chargement ou sans écouteur sera rechargée normalement.
+watch(selectedServerId, (server, _, cleanup) => {
+    const child = frame.value?.contentWindow;
+    if (!child) return;
+    refreshing.value = true;
+    const finish = () => {
+        window.removeEventListener('message', ready);
+        clearTimeout(timer);
+        refreshing.value = false;
+    };
+    const ready = event => {
+        if (event.origin === window.location.origin && event.source === child
+            && event.data?.type === 'dofus-desktop:ready' && event.data.server === server) finish();
+    };
+    const timer = setTimeout(() => {
+        revision.value++;
+        finish();
+    }, 8000);
+    cleanup(finish);
+    window.addEventListener('message', ready);
+    child.postMessage({ type: 'dofus-desktop:refresh' }, window.location.origin);
+});
 
 const startInteraction = () => {
     emit('focus', props.windowState.id);
@@ -76,45 +108,25 @@ const updateResize = (x, y, w, h) => {
         @resize-stop="stopInteraction"
     >
         <section
-            class="flex h-full flex-col overflow-hidden border border-[#083f88] bg-[#d4d0c8] text-slate-950 shadow-[8px_8px_0_rgba(0,0,0,0.28)]"
+            class="flex h-full flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] shadow-lg"
             @mousedown="emit('focus', windowState.id)"
         >
-            <header class="desktop-window__drag-handle relative z-10 flex h-8 shrink-0 cursor-move select-none items-center justify-between overflow-hidden bg-gradient-to-r from-[#083f88] via-[#0f63bd] to-[#5aa0e6] px-1.5 text-white">
-                <div class="flex min-w-0 items-center gap-2 px-1">
-                    <span class="grid h-4 w-4 place-items-center rounded-sm bg-[#f5c542] text-[10px] text-[#3b2a00]">◆</span>
-                    <h3 class="truncate text-xs font-bold tracking-wide drop-shadow">
-                        {{ windowState.title }}
-                    </h3>
-                </div>
-
-                <div class="flex items-center gap-1">
-                    <button
-                        type="button"
-                        class="window-control"
-                        title="Réduire"
-                        @click.stop="emit('minimize', windowState.id)"
-                    >
-                        _
+            <header class="desktop-window__drag-handle relative z-10 flex h-10 shrink-0 cursor-move select-none items-center justify-between overflow-hidden pl-4 pr-2 text-white"
+                :class="isActive ? 'bg-[var(--action)]' : 'bg-[var(--window-muted)]'" @dblclick="emit('toggle-maximize', windowState.id)">
+                <h3 class="truncate text-sm font-bold">{{ windowState.title }}</h3>
+                <div class="flex items-center gap-1" @mousedown.stop @dblclick.stop>
+                    <button class="window-control" title="Réduire" aria-label="Réduire" @click="emit('minimize', windowState.id)">
+                        <Minus :size="16" />
                     </button>
-                    <button
-                        type="button"
-                        class="window-control"
-                        :title="windowState.maximized ? 'Restaurer' : 'Agrandir'"
-                        @click.stop="emit('toggle-maximize', windowState.id)"
-                    >
-                        {{ windowState.maximized ? '❐' : '□' }}
+                    <button class="window-control" :aria-label="windowState.maximized ? 'Restaurer' : 'Agrandir'"
+                        :title="windowState.maximized ? 'Restaurer' : 'Agrandir'" @click="emit('toggle-maximize', windowState.id)">
+                        <Minimize2 v-if="windowState.maximized" :size="15" /><Maximize2 v-else :size="15" />
                     </button>
-                    <button
-                        type="button"
-                        class="window-control bg-[#c73c3c] text-white hover:bg-[#e24b4b]"
-                        title="Fermer"
-                        @click.stop="emit('close', windowState.id)"
-                    >
-                        ×
+                    <button class="window-control" title="Fermer" aria-label="Fermer" @click="emit('close', windowState.id)">
+                        <X :size="18" />
                     </button>
                 </div>
             </header>
-
 
             <div
                 v-if="windowState.component && desktopAppComponents[windowState.component]"
@@ -123,20 +135,24 @@ const updateResize = (x, y, w, h) => {
             >
                 <component
                     :is="desktopAppComponents[windowState.component]"
-                    :payload="windowState.payload || {}"
                     class="desktop-window__scaled-content"
                     @open-app="(appId, payload) => emit('open-app', appId, payload)"
                 />
             </div>
             <iframe
                 v-else-if="windowState.url"
+                ref="frame"
+                :key="revision"
+                :class="{ invisible: refreshing }"
+                :data-window-id="windowState.id"
                 :src="windowState.url"
-                class="min-h-0 w-full flex-1 border-0 bg-[#111827]"
+                class="min-h-0 w-full flex-1 border-0 bg-[var(--paper)]"
                 :title="windowState.title"
             />
-            <div v-else class="grid h-full flex-1 place-items-center bg-[#f3f0df] p-6 text-center text-xs text-slate-600">
-                Fenêtre desktop sans application associée.
+            <div v-else class="grid h-full flex-1 place-items-center bg-[var(--paper)] p-6 text-center text-xs text-slate-600">
+                Cet outil a changé. Retrouvez-le dans le menu Outils.
             </div>
+            <p v-if="refreshing" class="absolute inset-0 grid place-items-center muted text-sm" role="status">Actualisation des prix…</p>
         </section>
     </VueDraggableResizable>
 </template>
@@ -151,6 +167,18 @@ const updateResize = (x, y, w, h) => {
 
 .desktop-window-wrapper > .handle {
     z-index: 20;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+}
+.desktop-window-wrapper > .handle:hover { background: var(--pine); }
+.desktop-window-wrapper > .handle-br {
+    bottom: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    background: repeating-linear-gradient(-45deg, transparent 0 2px, #80968b 2px 3.5px);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
 .desktop-window__scaled-viewport {
@@ -171,38 +199,11 @@ body.desktop-window-is-interacting .desktop-window-wrapper iframe {
 
 .window-control {
     display: grid;
-    height: 1.25rem;
-    min-width: 1.25rem;
+    height: 30px;
+    min-width: 32px;
     place-items: center;
-    border: 1px solid #4d4d4d;
-    background: linear-gradient(#ffffff, #c9c4ba);
-    padding: 0 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1;
-    color: #111827;
-    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #7c7c7c;
+    border-radius: .4rem;
 }
 
-.window-control:hover {
-    filter: brightness(1.05);
-}
-
-.desk-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #4d4d4d;
-    background: linear-gradient(#ffffff, #c9c4ba);
-    padding: 0.25rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1;
-    color: #111827;
-    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #7c7c7c;
-}
-
-.desk-button:hover {
-    filter: brightness(1.05);
-}
+.window-control:hover { background: #ffffff30; }
 </style>

@@ -6,28 +6,28 @@
     <title>Autoriser {{ $client->name }} — {{ config('app.name') }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <style>
-        :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #111827; color: #f9fafb; }
-        main { width: 100%; max-width: 520px; padding: 32px; border: 1px solid #374151; border-radius: 18px; background: #1f2937; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
-        h1 { margin: 0 0 12px; font-size: 1.55rem; }
-        p { color: #d1d5db; line-height: 1.55; }
-        .account { padding: 12px 14px; border-radius: 10px; background: #111827; color: #f3f4f6; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #faf8f0; color: #172f2b; }
+        main { width: 100%; max-width: 520px; padding: 32px; border: 1px solid #dedfd3; border-radius: 18px; background: #fffefa; box-shadow: 0 24px 60px rgba(18, 63, 53, .11); }
+        h1 { font-family: Georgia, serif; margin: 0 0 12px; font-size: 1.55rem; }
+        p { color: #44574e; line-height: 1.55; }
+        .account { padding: 12px 14px; border-radius: 10px; background: #faf8f0; color: #172f2b; }
         .account strong { overflow-wrap: anywhere; }
-        .account a { display: inline-block; margin-top: 8px; color: #fbbf24; font-size: .9rem; font-weight: 700; text-decoration: none; }
+        .account a { display: inline-block; margin-top: 8px; color: #0e604e; font-size: .9rem; font-weight: 700; text-decoration: none; }
         .account a:hover { text-decoration: underline; }
-        .third-party { margin: -2px 0 18px; color: #fbbf24; font-size: .85rem; }
-        ul { margin: 18px 0 24px; padding-left: 22px; color: #e5e7eb; }
+        .third-party { margin: -2px 0 18px; color: #0e604e; font-size: .85rem; }
+        ul { margin: 18px 0 24px; padding-left: 22px; color: #172f2b; }
         li + li { margin-top: 8px; }
         .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         button { width: 100%; padding: 12px 16px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
         button:disabled { cursor: wait; opacity: .65; }
-        .deny { background: #374151; color: #f9fafb; }
-        .approve { background: #d97706; color: #fff; }
-        .approve[aria-busy="true"] { background: #b45309; opacity: 1; }
-        .security { margin: 22px 0 0; font-size: .82rem; color: #9ca3af; }
+        .deny { background: #dedfd3; color: #172f2b; }
+        .approve { background: #123f35; color: #fff; }
+        .approve[aria-busy="true"] { background: #0e604e; opacity: 1; }
+        .security { margin: 22px 0 0; font-size: .82rem; color: #596961; }
         @media (max-width: 640px) {
-            body { display: block; padding: 0; background: #1f2937; }
+            body { display: block; padding: 0; background: #fffefa; }
             main {
                 max-width: none;
                 min-height: 100vh;

@@ -1,31 +1,14 @@
-import { computed, reactive } from 'vue';
+import { computed, nextTick, reactive } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { storeDesktopScale, withDesktopFrame } from '@/Composables/useDesktopBridge';
 
-const STORAGE_KEY = 'dofus-calculator.desktop.windows.v1';
 const MIN_WIDTH = 420;
 const MIN_HEIGHT = 280;
 const DEFAULT_WIDTH = 900;
 const DEFAULT_HEIGHT = 640;
-const DESKTOP_TOP_BAR_HEIGHT = 32;
-const DESKTOP_TASKBAR_HEIGHT = 40;
+const DESKTOP_TOP_BAR_HEIGHT = 72;
+const DESKTOP_TASKBAR_HEIGHT = 52;
 const DESKTOP_SAFE_MARGIN = 16;
-
-const defaultWindows = [
-    {
-        id: 'workspace',
-        title: 'Accueil bureau',
-        url: null,
-        component: 'workspace',
-        payload: {},
-        x: 40,
-        y: 40,
-        w: 980,
-        h: 680,
-        z: 1,
-        minimized: false,
-        maximized: false,
-    },
-];
 
 const normalizeDesktopUrl = (url) => withDesktopFrame(url);
 
@@ -43,8 +26,8 @@ const normalizeWindowBounds = (windowState) => {
     const workspace = getWorkspaceBounds();
     const width = Math.min(Math.max(Number(windowState.w ?? DEFAULT_WIDTH), MIN_WIDTH), workspace.width);
     const height = Math.min(Math.max(Number(windowState.h ?? DEFAULT_HEIGHT), MIN_HEIGHT), workspace.height);
-    const x = Math.min(Math.max(Number(windowState.x ?? DESKTOP_SAFE_MARGIN), 0), Math.max(workspace.width - width, 0));
-    const y = Math.min(Math.max(Number(windowState.y ?? DESKTOP_SAFE_MARGIN), 0), Math.max(workspace.height - height, 0));
+    const x = Math.min(Math.max(Number(windowState.x ?? DESKTOP_SAFE_MARGIN), 0), Math.max(workspace.width + DESKTOP_SAFE_MARGIN - width, 0));
+    const y = Math.min(Math.max(Number(windowState.y ?? DESKTOP_SAFE_MARGIN), 0), Math.max(workspace.height + DESKTOP_SAFE_MARGIN - height, 0));
 
     return {
         x,
@@ -54,26 +37,20 @@ const normalizeWindowBounds = (windowState) => {
     };
 };
 
-const buildDefaultWindows = () => defaultWindows.map((windowState) => ({
-    ...windowState,
-    ...normalizeWindowBounds(windowState),
-    url: windowState.url ? normalizeDesktopUrl(windowState.url) : null,
-}));
-
-const readStoredWindows = () => {
+const readStoredWindows = key => {
     if (typeof window === 'undefined') {
-        return buildDefaultWindows();
+        return [];
     }
 
     try {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
+        const stored = window.localStorage.getItem(key);
         if (!stored) {
-            return buildDefaultWindows();
+            return [];
         }
 
         const parsed = JSON.parse(stored);
         if (!Array.isArray(parsed)) {
-            return buildDefaultWindows();
+            return [];
         }
 
         return parsed.map((windowState, index) => {
@@ -89,7 +66,6 @@ const readStoredWindows = () => {
                 title: String(windowState.title || 'Fenêtre'),
                 url: windowState.url ? normalizeDesktopUrl(String(windowState.url)) : null,
                 component: windowState.component || null,
-                payload: windowState.payload || {},
                 ...bounds,
                 z: Number(windowState.z ?? index + 1),
                 minimized: Boolean(windowState.minimized),
@@ -99,36 +75,41 @@ const readStoredWindows = () => {
         });
     } catch (error) {
         console.warn('Impossible de charger le bureau sauvegardé', error);
-        return buildDefaultWindows();
+        return [];
     }
-};
-
-const initialWindows = readStoredWindows();
-const initialNextZ = Math.max(10, ...initialWindows.map((windowState) => Number(windowState.z) || 0)) + 1;
-
-const state = reactive({
-    windows: initialWindows,
-    nextZ: initialNextZ,
-});
-
-const persist = () => {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.windows));
-};
-
-const nextCascadePosition = () => {
-    const offset = state.windows.length * 34;
-
-    return {
-        x: 48 + (offset % 260),
-        y: 48 + (offset % 180),
-    };
 };
 
 export function useDesktopWindows() {
+    const storageKey = 'dofus-calculator.desktop.windows.v2.' + usePage().props.auth.user.id;
+    const initialWindows = readStoredWindows(storageKey);
+    const initialNextZ = Math.max(10, ...initialWindows.map((windowState) => Number(windowState.z) || 0)) + 1;
+
+    const state = reactive({
+        windows: initialWindows,
+        nextZ: initialNextZ,
+    });
+
+    const persist = () => {
+        if (typeof window === 'undefined') {
+            return;
+        }
+
+        try {
+            window.localStorage.setItem(storageKey, JSON.stringify(state.windows));
+        } catch {
+            // Le déplacement et la réduction restent disponibles sans stockage local.
+        }
+    };
+
+    const nextCascadePosition = () => {
+        const offset = state.windows.length * 34;
+
+        return {
+            x: 48 + (offset % 260),
+            y: 48 + (offset % 180),
+        };
+    };
+
     const visibleWindows = computed(() => state.windows.filter((windowState) => !windowState.minimized));
     const minimizedWindows = computed(() => state.windows.filter((windowState) => windowState.minimized));
 
@@ -143,13 +124,12 @@ export function useDesktopWindows() {
         persist();
     };
 
-    const openWindow = ({ id, title, url = null, component = null, payload = {}, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT }) => {
+    const openWindow = ({ id, title, url = null, component = null, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT }) => {
         const existingWindow = state.windows.find((candidate) => candidate.id === id);
         if (existingWindow) {
             existingWindow.title = title;
             existingWindow.url = url ? normalizeDesktopUrl(url) : null;
             existingWindow.component = component;
-            existingWindow.payload = payload;
             Object.assign(existingWindow, normalizeWindowBounds(existingWindow));
             existingWindow.minimized = false;
             focusWindow(existingWindow.id);
@@ -169,7 +149,6 @@ export function useDesktopWindows() {
             title,
             url: url ? normalizeDesktopUrl(url) : null,
             component,
-            payload,
             ...bounds,
             z: state.nextZ++,
             minimized: false,
@@ -190,14 +169,7 @@ export function useDesktopWindows() {
         height: options.height,
     });
 
-    const openDesktopApp = (app, payload = {}) => openWindow({
-        id: payload.windowId || app.windowId || app.id,
-        title: payload.title || app.title,
-        component: app.component,
-        payload,
-        width: payload.width || app.width,
-        height: payload.height || app.height,
-    });
+    const openDesktopApp = app => openWindow(app);
 
     const closeWindow = (id) => {
         const index = state.windows.findIndex((candidate) => candidate.id === id);
@@ -215,14 +187,27 @@ export function useDesktopWindows() {
         }
     };
 
-    const toggleMaximizeWindow = (id) => {
+    // Le composant de déplacement borne x et y avec la taille courante.
+    // Réduire une fenêtre avant de la déplacer, puis l’agrandir si besoin.
+    const placeWindow = async (entry, bounds) => {
+        entry.w = Math.min(entry.w, bounds.w);
+        entry.h = Math.min(entry.h, bounds.h);
+        await nextTick();
+        entry.x = bounds.x;
+        entry.y = bounds.y;
+        await nextTick();
+        entry.w = bounds.w;
+        entry.h = bounds.h;
+    };
+
+    const toggleMaximizeWindow = async (id) => {
         const windowState = state.windows.find((candidate) => candidate.id === id);
         if (!windowState) {
             return;
         }
 
         if (windowState.maximized) {
-            Object.assign(windowState, windowState.previousBounds || {});
+            await placeWindow(windowState, normalizeWindowBounds(windowState.previousBounds || windowState));
             windowState.maximized = false;
             windowState.previousBounds = null;
         } else {
@@ -233,10 +218,9 @@ export function useDesktopWindows() {
                 h: windowState.h,
             };
             const workspace = getWorkspaceBounds();
-            windowState.x = DESKTOP_SAFE_MARGIN;
-            windowState.y = DESKTOP_SAFE_MARGIN;
-            windowState.w = Math.max(workspace.width - DESKTOP_SAFE_MARGIN * 2, MIN_WIDTH);
-            windowState.h = Math.max(workspace.height - DESKTOP_SAFE_MARGIN * 2, MIN_HEIGHT);
+            await placeWindow(windowState, {
+                x: DESKTOP_SAFE_MARGIN, y: DESKTOP_SAFE_MARGIN, w: workspace.width, h: workspace.height,
+            });
             windowState.maximized = true;
         }
 
@@ -271,8 +255,35 @@ export function useDesktopWindows() {
         return normalizedScale;
     };
 
+    const tileWindows = async () => {
+        const { width, height } = getWorkspaceBounds();
+        const halfWidth = Math.floor((width - DESKTOP_SAFE_MARGIN) / 2);
+        if (halfWidth < MIN_WIDTH) return;
+
+        const pair = [...visibleWindows.value].sort((a, b) => b.z - a.z).slice(0, 2).reverse();
+        await Promise.all(pair.map((entry, index) => {
+            entry.maximized = false;
+            entry.previousBounds = null;
+            return placeWindow(entry, {
+                x: DESKTOP_SAFE_MARGIN + index * (halfWidth + DESKTOP_SAFE_MARGIN),
+                y: DESKTOP_SAFE_MARGIN, w: halfWidth, h: height,
+            });
+        }));
+        persist();
+    };
+
+    const fitWindows = () => {
+        const { width, height } = getWorkspaceBounds();
+        state.windows.forEach(windowState => {
+            const bounds = windowState.maximized
+                ? { x: DESKTOP_SAFE_MARGIN, y: DESKTOP_SAFE_MARGIN, w: width, h: height }
+                : normalizeWindowBounds(windowState);
+            placeWindow(windowState, bounds);
+        });
+    };
+
     const resetDesktop = () => {
-        state.windows.splice(0, state.windows.length, ...buildDefaultWindows());
+        state.windows.splice(0);
         state.nextZ = 10;
         persist();
     };
@@ -291,5 +302,7 @@ export function useDesktopWindows() {
         updateWindowBounds,
         updateDesktopScale,
         resetDesktop,
+        tileWindows,
+        fitWindows,
     };
 }

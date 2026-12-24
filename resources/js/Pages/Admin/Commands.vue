@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
@@ -132,13 +132,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <AppLayout title="Commandes Admin">
-        <Head title="Commandes Admin" />
+    <AppLayout title="Commandes d’administration">
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="wrap">
                 <div class="mb-6">
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Commandes Admin</h1>
+                    <h1 class="display-title">Commandes d’administration</h1>
                     <p class="mt-2 text-gray-600 dark:text-gray-400">Lancer les commandes d'administration en arrière-plan</p>
                 </div>
 
@@ -169,7 +168,7 @@ onUnmounted(() => {
                                 <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
                                     Importe toutes les recettes depuis l'API DofusDB. Les logs seront envoyés sur Discord à la fin de l'exécution.
                                 </p>
-                                <p class="text-xs text-gray-500 dark:text-gray-500 mt-1 font-mono">
+                                <p class="text-xs text-gray-600 dark:text-gray-300 mt-1 font-mono">
                                     dofus:import-recipes
                                 </p>
                             </div>
@@ -181,7 +180,7 @@ onUnmounted(() => {
                         <!-- Progress info when running -->
                         <div v-if="isRunning() && status.progress" aria-live="polite" class="mb-4 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
                             <div class="flex items-center space-x-3">
-                                <svg class="animate-spin h-5 w-5 text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <svg class="animate-spin h-5 w-5 text-emerald-800 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
@@ -189,7 +188,7 @@ onUnmounted(() => {
                                     <p class="text-sm font-medium text-blue-800 dark:text-blue-200">
                                         {{ status.progress?.processed ?? 0 }} recettes traitées
                                     </p>
-                                    <p class="text-xs text-blue-600 dark:text-blue-400">
+                                    <p class="text-xs text-emerald-800 dark:text-blue-400">
                                         Mémoire : {{ status.progress?.memory ?? '?' }}MB
                                     </p>
                                 </div>
@@ -202,7 +201,7 @@ onUnmounted(() => {
                         <!-- Running without progress yet -->
                         <div v-else-if="isRunning()" aria-live="polite" class="mb-4 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
                             <div class="flex items-center space-x-3">
-                                <svg class="animate-spin h-5 w-5 text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <svg class="animate-spin h-5 w-5 text-emerald-800 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
@@ -250,7 +249,7 @@ onUnmounted(() => {
                             <p v-if="status.last_result?.unknown_job_ids?.length" class="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">
                                 IDs DofusDB inconnus : {{ status.last_result.unknown_job_ids.join(', ') }}
                             </p>
-                            <p class="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                            <p class="text-xs text-gray-600 dark:text-gray-300 mt-2">
                                 Terminé le {{ formatDate(status.last_result?.finished_at) }}
                             </p>
                         </div>

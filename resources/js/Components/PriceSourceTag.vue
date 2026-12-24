@@ -18,13 +18,13 @@ const label = computed(() => {
     return contributorName.value ? `${prefix} · ${contributorName.value}` : prefix;
 });
 const tooltip = computed(() => {
-    if (isPersonal.value) return 'Ton prix personnel privé est utilisé pour ce calcul.';
+    if (isPersonal.value) return 'Votre prix personnel est utilisé pour ce calcul.';
 
     const contributor = contributorName.value
         ? ` Dernier relevé par ${contributorName.value}.`
         : '';
     const fallback = props.source?.isFallback
-        ? ' Aucun prix personnel n’est disponible : le prix HDV est utilisé en repli.'
+        ? ' Le prix HDV est utilisé en l’absence de prix personnel.'
         : '';
 
     return `Prix HDV communautaire utilisé.${contributor}${fallback}`;
@@ -34,12 +34,12 @@ const tooltip = computed(() => {
 <template>
     <span
         v-if="source"
-        class="inline-flex max-w-40 shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-bold leading-none"
+        class="inline-flex max-w-40 shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-bold leading-none"
         :class="isPersonal
             ? 'border-violet-400 bg-violet-100 text-violet-900'
             : source.isFallback
                 ? 'border-amber-500 bg-amber-100 text-amber-950'
-                : 'border-blue-400 bg-blue-100 text-blue-900'"
+                : 'border-emerald-200 bg-emerald-50 text-emerald-900'"
         :title="tooltip"
     >
         <UserRound v-if="isPersonal" :size="10" :stroke-width="2.5" aria-hidden="true" />

@@ -15,11 +15,21 @@ class FavoriteController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $serverId = $user->server_id ?: session('selected_server_id');
+        $serverId = session('selected_server_id');
         $server = Server::find($serverId);
 
         return Inertia::render('Favorites/Index', [
-            'favorites' => $this->favoriteAnalysisService->forUser($user, $server)->values(),
+            'favorites' => $this->favoriteAnalysisService->forUser($user, $server)
+                ->map(function (array $favorite) {
+                    $item = $favorite['item'];
+                    $favorite['item'] = [
+                        ...$item->only('id', 'name', 'type', 'level', 'category', 'image_url'),
+                        'recipe' => $item->recipe?->only('profession', 'quantity_produced'),
+                        'pivot' => $item->pivot->only('created_at'),
+                    ];
+
+                    return $favorite;
+                })->values(),
         ]);
     }
 

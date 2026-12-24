@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
@@ -68,13 +68,12 @@ const toggleRow = (logId) => {
 </script>
 
 <template>
-    <AppLayout title="API Monitoring">
-        <Head title="API Monitoring" />
+    <AppLayout title="Suivi de l’API">
 
         <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="wrap">
                 <div class="mb-6">
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">API Monitoring</h1>
+                    <h1 class="display-title">Suivi de l’API</h1>
                     <p class="mt-2 text-gray-600 dark:text-gray-400">Surveillez l'utilisation de l'API et détectez les abus</p>
                 </div>
 
@@ -182,7 +181,7 @@ const toggleRow = (logId) => {
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Utilisateur</label>
-                            <select v-model="filters.user_id" @change="applyFilters" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-blue-500 focus:ring-blue-500">
+                            <select v-model="filters.user_id" @change="applyFilters" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-emerald-800 focus:ring-emerald-800">
                                 <option value="">Tous</option>
                                 <option v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</option>
                             </select>
@@ -190,7 +189,7 @@ const toggleRow = (logId) => {
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Application OAuth</label>
-                            <select v-model="filters.oauth_client_id" @change="applyFilters" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-blue-500 focus:ring-blue-500">
+                            <select v-model="filters.oauth_client_id" @change="applyFilters" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-emerald-800 focus:ring-emerald-800">
                                 <option value="">Toutes</option>
                                 <option v-for="application in oauthApplications" :key="application.id" :value="application.id">{{ application.name }}</option>
                             </select>
@@ -198,12 +197,12 @@ const toggleRow = (logId) => {
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Endpoint</label>
-                            <input v-model="filters.endpoint" @input="applyFilters" type="text" placeholder="ex: items" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-blue-500 focus:ring-blue-500">
+                            <input v-model="filters.endpoint" @input="applyFilters" type="text" placeholder="ex: items" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-emerald-800 focus:ring-emerald-800">
                         </div>
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Méthode</label>
-                            <select v-model="filters.method" @change="applyFilters" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-blue-500 focus:ring-blue-500">
+                            <select v-model="filters.method" @change="applyFilters" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-emerald-800 focus:ring-emerald-800">
                                 <option value="">Toutes</option>
                                 <option value="GET">GET</option>
                                 <option value="POST">POST</option>
@@ -214,7 +213,7 @@ const toggleRow = (logId) => {
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
-                            <input v-model="filters.date" @change="applyFilters" type="date" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-blue-500 focus:ring-blue-500">
+                            <input v-model="filters.date" @change="applyFilters" type="date" class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:border-emerald-800 focus:ring-emerald-800">
                         </div>
 
                         <div class="flex items-end">
@@ -314,7 +313,7 @@ const toggleRow = (logId) => {
                                     :class="[
                                         'px-3 py-1 text-sm rounded',
                                         link.active
-                                            ? 'bg-blue-500 text-white'
+                                            ? 'bg-[var(--action)] text-white'
                                             : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700',
                                         !link.url ? 'opacity-50 cursor-not-allowed' : ''
                                     ]"

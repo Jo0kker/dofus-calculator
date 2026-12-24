@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -26,6 +27,11 @@ class Server extends Model
         'dofusdb_id' => 'integer',
         'display_order' => 'integer',
     ];
+
+    public function scopeSelectable(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->where('is_temporary', false);
+    }
 
     public function itemPrices(): HasMany
     {

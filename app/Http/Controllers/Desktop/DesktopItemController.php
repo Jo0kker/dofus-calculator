@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\Recipe;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class DesktopItemController extends Controller
 {
@@ -14,18 +13,19 @@ class DesktopItemController extends Controller
     {
         $this->ensureDesktopMode($request);
 
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', 'string', 'max:100'],
+        ]);
         $limit = min(max((int) $request->integer('limit', 12), 1), 30);
         $search = trim((string) $request->query('search', ''));
 
         $query = Item::query()
             ->with('recipe')
-            ->withCount('recipe')
-            ->orderByRaw('level is null, level asc')
-            ->orderBy('name');
+            ->withCount('recipe');
 
         if ($search !== '') {
-            $normalizedSearch = Str::lower($search);
-            $query->whereRaw('lower(name) like ?', ["%{$normalizedSearch}%"]);
+            $query->matchingName($search);
         }
 
         if ($request->filled('type')) {
@@ -41,9 +41,28 @@ class DesktopItemController extends Controller
         }
 
         return response()->json([
-            'items' => $query->limit($limit)->get()->map(fn (Item $item) => $this->itemSummary($item))->values(),
+            'items' => $query->orderByRaw('level is null, level asc')->orderBy('name')->limit($limit)->get()->map(fn (Item $item) => $this->itemSummary($item))->values(),
             'types' => Item::query()->distinct()->orderBy('type')->pluck('type')->filter()->values(),
         ]);
+    }
+
+    public function prices(Request $request)
+    {
+        $this->ensureDesktopMode($request);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'list', 'max:100'],
+            'ids.*' => ['integer', 'min:1', 'distinct'],
+        ]);
+        $serverId = session('selected_server_id');
+
+        return response()->json([
+            'server_id' => $serverId,
+            'items' => Item::query()
+                ->select('id', 'name', 'level', 'type', 'image_url')
+                ->whereIn('id', $data['ids'])
+                ->withMarketPrice($serverId)
+                ->get(),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function show(Request $request, Item $item)
@@ -52,15 +71,10 @@ class DesktopItemController extends Controller
 
         $userId = $request->user()->id;
         $selectedServerId = session('selected_server_id');
-        if ($request->user()?->server_id) {
-            $selectedServerId = $request->user()->server_id;
-        }
 
         $approvedPricesForServer = function ($query) use ($selectedServerId) {
             $query->where('status', 'approved');
-            if ($selectedServerId) {
-                $query->where('server_id', $selectedServerId);
-            }
+            $query->where('server_id', $selectedServerId);
             $query->orderBy('updated_at', 'desc')->with([
                 'server',
                 'user:id,name,price_contributions_count',
@@ -69,16 +83,12 @@ class DesktopItemController extends Controller
 
         $personalPricesForUser = function ($query) use ($userId, $selectedServerId) {
             $query->where('user_id', $userId);
-            if ($selectedServerId) {
-                $query->where('server_id', $selectedServerId);
-            }
+            $query->where('server_id', $selectedServerId);
         };
 
         $preferencesForUser = function ($query) use ($userId, $selectedServerId) {
             $query->where('user_id', $userId);
-            if ($selectedServerId) {
-                $query->where('server_id', $selectedServerId);
-            }
+            $query->where('server_id', $selectedServerId);
         };
 
         $item->load([
@@ -95,6 +105,7 @@ class DesktopItemController extends Controller
 
         $usedInRecipes = Recipe::query()
             ->whereHas('ingredients', fn ($query) => $query->where('items.id', $item->id))
+            ->whereHas('item')
             ->with('item')
             ->limit(12)
             ->get();

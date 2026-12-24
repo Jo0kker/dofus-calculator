@@ -1,234 +1,99 @@
+<script setup>
+import { Link } from '@inertiajs/vue3';
+import { RotateCcw } from '@lucide/vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import FilterPanel from '@/Components/FilterPanel.vue';
+import ItemImage from '@/Components/ItemImage.vue';
+import LevelRange from '@/Components/LevelRange.vue';
+import { useServerSelection } from '@/Composables/useServerSelection';
+import { useCatalogFilters } from '@/Composables/useCatalogFilters';
+
+const props = defineProps({ profitableRecipes: Array, professions: Array, filters: Object });
+const { selectedServer } = useServerSelection();
+const { filters, invalid, apply, schedule, reset } = useCatalogFilters(props, 'calculator.index', {
+    profession: '', min_level: '', max_level: '', sort_by: 'profit',
+});
+const kamas = value => Math.round(value).toLocaleString('fr-FR') + ' K';
+</script>
+
 <template>
-    <AppLayout title="Calculateur de Rentabilité">
-        <Head>
-            <meta name="description" content="Calculez la rentabilité de vos crafts Dofus. Analysez les coûts, les bénéfices et trouvez les recettes les plus profitables sur votre serveur." />
-        </Head>
+    <AppLayout title="Rentabilité">
         <template #header>
-            <h1 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                Calculateur de Rentabilité Dofus
-            </h1>
+            <h1>Rentabilité des crafts</h1>
+            <p class="muted mt-2">Comparez le coût des ingrédients au prix de vente sur {{ selectedServer?.name || 'votre serveur' }}.</p>
         </template>
+        <div class="wrap pb-12">
+            <FilterPanel :filters="filters" :invalid="invalid">
+                <form class="filters" @submit.prevent="apply">
+                    <label>Métier
+                        <select v-model="filters.profession" @change="apply">
+                            <option value="">Choisir un métier</option>
+                            <option v-for="job in professions" :key="job">{{ job }}</option>
+                        </select>
+                    </label>
+                    <LevelRange v-model:min="filters.min_level" v-model:max="filters.max_level" @change="schedule" />
+                    <label>Trier par
+                        <select v-model="filters.sort_by" @change="apply">
+                            <option value="profit">Bénéfice décroissant</option>
+                            <option value="profit_margin">Marge décroissante</option>
+                            <option value="revenue">Vente décroissante</option>
+                            <option value="cost">Coût croissant</option>
+                        </select>
+                    </label>
+                    <button type="button" class="icon-button" aria-label="Réinitialiser les filtres" title="Réinitialiser les filtres" @click="reset"><RotateCcw :size="18" /></button>
+                    <p v-if="invalid" class="col-span-full text-red-700 dark:text-red-300" role="alert">{{ invalid }}</p>
+                </form>
+            </FilterPanel>
 
-        <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
-                <!-- Filters -->
-                <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg p-6 mb-6">
-                    <h2 class="text-lg font-semibold mb-4">Filtres</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div v-if="!selectedServer" class="panel">Aucun serveur actif pour le moment.</div>
+            <section v-else-if="!props.filters.profession" class="panel">
+                <div class="section-top"><h2>Choisissez un métier</h2></div>
+                <div class="job-options">
+                    <button v-for="job in professions" :key="job" type="button" @click="filters.profession = job; apply()">{{ job }}</button>
+                    <p v-if="!professions.length">Aucun métier disponible pour le moment.</p>
+                </div>
+            </section>
+            <div v-else-if="!profitableRecipes.length" class="panel empty-state">
+                <p>Aucun craft rentable avec les prix disponibles pour ce métier.</p>
+                <Link class="text-link mt-3" :href="route('items.index', { profession: props.filters.profession })">Consulter les recettes</Link>
+            </div>
+            <div v-else class="result-list">
+                <div class="profit-cols result-labels">
+                    <span>Objet</span><span>Coût</span><span>Vente</span><span>Bénéfice</span><span>Marge</span>
+                </div>
+                <Link v-for="result in profitableRecipes" :key="result.recipe.id" :href="route('items.show', result.item.id)" class="profit-cols result-row">
+                    <div class="row-name">
+                        <ItemImage :item="result.item" />
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Métier</label>
-                            <select 
-                                v-model="filters.profession"
-                                @change="applyFilters"
-                                class="w-full border-gray-300 rounded-md shadow-sm"
-                                required
-                            >
-                                <option value="" disabled>Sélectionnez un métier</option>
-                                <option v-for="profession in professions" :key="profession" :value="profession">
-                                    {{ profession }}
-                                </option>
-                            </select>
-                        </div>
-                        
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Niveau min</label>
-                            <input 
-                                type="number" 
-                                v-model="filters.min_level"
-                                @input="applyFilters"
-                                class="w-full border-gray-300 rounded-md shadow-sm"
-                                min="1"
-                                max="200"
-                            />
-                        </div>
-                        
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Niveau max</label>
-                            <input 
-                                type="number" 
-                                v-model="filters.max_level"
-                                @input="applyFilters"
-                                class="w-full border-gray-300 rounded-md shadow-sm"
-                                min="1"
-                                max="200"
-                            />
-                        </div>
-                        
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Trier par</label>
-                            <select 
-                                v-model="filters.sort_by"
-                                @change="applyFilters"
-                                class="w-full border-gray-300 rounded-md shadow-sm"
-                            >
-                                <option value="profit">Profit</option>
-                                <option value="profit_margin">Marge (%)</option>
-                                <option value="revenue">Revenus</option>
-                                <option value="cost">Coût</option>
-                            </select>
+                            <strong>{{ result.item.name }}</strong>
+                            <small>{{ result.recipe.profession }} · Niv. {{ result.recipe.profession_level }}<template v-if="result.recipe.quantity_produced > 1"> · Lot de {{ result.recipe.quantity_produced }}</template></small>
+                            <small class="mobile-info">{{ kamas(result.cost) }} → {{ kamas(result.revenue) }}</small>
                         </div>
                     </div>
-                </div>
-
-                <!-- Results -->
-                <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg">
-                    <div class="p-6">
-                        <h3 class="text-lg font-semibold mb-4">Crafts les plus rentables</h3>
-                        
-                        <div v-if="!selectedServer" class="text-center py-8 text-gray-500">
-                            Veuillez sélectionner un serveur pour voir les calculs de rentabilité
-                        </div>
-                        
-                        <div v-else-if="profitableRecipes.length === 0" class="text-center py-8 text-gray-500">
-                            Aucune recette rentable trouvée. Vérifiez que les prix sont saisis pour ce serveur.
-                        </div>
-                        
-                        <div v-else class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-200">
-                                <thead class="bg-gray-50">
-                                    <tr>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Item
-                                        </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Métier
-                                        </th>
-                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Coût
-                                        </th>
-                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Prix de vente
-                                        </th>
-                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Profit
-                                        </th>
-                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Marge
-                                        </th>
-                                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Actions
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody class="bg-white divide-y divide-gray-200">
-                                    <tr v-for="result in profitableRecipes" :key="result.recipe.id">
-                                        <td class="px-6 py-4 whitespace-nowrap">
-                                            <div class="flex items-center">
-                                                <img 
-                                                    v-if="result.item.image_url" 
-                                                    :src="result.item.image_url" 
-                                                    :alt="result.item.name"
-                                                    class="w-10 h-10 mr-3"
-                                                />
-                                                <div>
-                                                    <div class="text-sm font-medium text-gray-900">
-                                                        {{ result.item.name }}
-                                                    </div>
-                                                    <div class="text-sm text-gray-500">
-                                                        Niveau {{ result.item.level }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                            {{ result.recipe.profession }}
-                                            <span v-if="result.recipe.profession_level" class="text-gray-500">
-                                                ({{ result.recipe.profession_level }})
-                                            </span>
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
-                                            {{ formatNumber(result.cost) }} K
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
-                                            {{ formatNumber(result.revenue) }} K
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600 text-right">
-                                            +{{ formatNumber(result.profit) }} K
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right">
-                                            <span :class="getMarginClass(result.profit_margin)">
-                                                {{ result.profit_margin.toFixed(1) }}%
-                                            </span>
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                                            <button
-                                                type="button"
-                                                class="text-indigo-600 hover:text-indigo-900"
-                                                @click="openItemDetails(result.item)"
-                                            >
-                                                Détails
-                                            </button>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+                    <span>{{ kamas(result.cost) }}</span>
+                    <span>{{ kamas(result.revenue) }}</span>
+                    <strong class="kamas">+{{ kamas(result.profit) }}</strong>
+                    <span>{{ result.profit_margin.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) }} %</span>
+                </Link>
             </div>
         </div>
     </AppLayout>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue';
-import { router } from '@inertiajs/vue3';
-import { Head } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
-import { useServerSelection } from '@/Composables/useServerSelection';
-import { useDesktopBridge } from '@/Composables/useDesktopBridge';
-
-const props = defineProps({
-    profitableRecipes: Array,
-    professions: Array,
-    filters: Object,
-});
-
-const { selectedServer, selectedServerId } = useServerSelection();
-const { isDesktopFrame, openDesktopWindow } = useDesktopBridge();
-const filters = ref({
-    profession: props.filters?.profession || '',
-    min_level: props.filters?.min_level || '',
-    max_level: props.filters?.max_level || '',
-    sort_by: props.filters?.sort_by || 'profit',
-});
-
-
-const applyFilters = () => {
-    router.get(route('calculator.index'), {
-        server_id: selectedServerId.value,
-        ...filters.value,
-    }, {
-        preserveState: true,
-        preserveScroll: true,
-    });
-};
-
-const openItemDetails = (item) => {
-    const itemUrl = route('items.show', item.id);
-
-    if (isDesktopFrame.value && openDesktopWindow({
-        id: `item-${item.id}`,
-        title: item.name,
-        url: itemUrl,
-        width: 980,
-        height: 720,
-    })) {
-        return;
-    }
-
-    router.visit(itemUrl);
-};
-
-const formatNumber = (num) => {
-    return Math.round(num / 1000);
-};
-
-const getMarginClass = (margin) => {
-    if (margin >= 100) return 'text-green-600 font-bold';
-    if (margin >= 50) return 'text-green-600';
-    if (margin >= 25) return 'text-yellow-600';
-    return 'text-gray-600';
-};
-</script>
+<style scoped>
+.filters { grid-template-columns: 1fr 1fr 1fr auto; }
+.job-options { display: flex; flex-wrap: wrap; gap: .7rem; }
+.job-options button { background: var(--tint); padding: .8rem 1rem; border-radius: .65rem; font-weight: 650; color: var(--pine); }
+.job-options button:hover { color: white; background: var(--action); }
+.profit-cols { display: grid; grid-template-columns: 2fr repeat(3, 1fr) .7fr; align-items: center; gap: 1rem; text-align: right; font-variant-numeric: tabular-nums; }
+.profit-cols > :first-child { text-align: left; }
+@media (max-width: 960px) {
+    .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+    .profit-cols { grid-template-columns: minmax(0, 1fr) auto; gap: 0 .4rem; }
+    .profit-cols > :is(:nth-child(2), :nth-child(3)), .profit-cols.result-labels > :last-child { display: none; }
+    .profit-cols > :first-child { grid-row: span 2; }
+    .profit-cols .mobile-info { display: block; }
+}
+</style>

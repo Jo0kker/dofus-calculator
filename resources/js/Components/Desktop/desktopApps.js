@@ -1,53 +1,24 @@
-import ApiTokensDeskApp from '@/Components/Desktop/Apps/ApiTokensDeskApp.vue';
-import CalculatorDeskApp from '@/Components/Desktop/Apps/CalculatorDeskApp.vue';
-import CompareDeskApp from '@/Components/Desktop/Apps/CompareDeskApp.vue';
-import CraftCartDeskApp from '@/Components/Desktop/Apps/CraftCartDeskApp.vue';
-import FavoritesDeskApp from '@/Components/Desktop/Apps/FavoritesDeskApp.vue';
-import ItemInspectorDeskApp from '@/Components/Desktop/Apps/ItemInspectorDeskApp.vue';
-import ItemSearchDeskApp from '@/Components/Desktop/Apps/ItemSearchDeskApp.vue';
-import NotificationsDeskApp from '@/Components/Desktop/Apps/NotificationsDeskApp.vue';
-import PriceWatchDeskApp from '@/Components/Desktop/Apps/PriceWatchDeskApp.vue';
-import QuickActionsDeskApp from '@/Components/Desktop/Apps/QuickActionsDeskApp.vue';
-import ServerDeskApp from '@/Components/Desktop/Apps/ServerDeskApp.vue';
-import WorkspaceDeskApp from '@/Components/Desktop/Apps/WorkspaceDeskApp.vue';
+import { BookOpen, Calculator, ChartNoAxesCombined, Coins, KeyRound, Star } from '@lucide/vue';
+import CalculatorDeskApp from './Apps/CalculatorDeskApp.vue';
+import PriceWatchDeskApp from './Apps/PriceWatchDeskApp.vue';
 
 export const desktopAppComponents = {
-    apiTokens: ApiTokensDeskApp,
     calculator: CalculatorDeskApp,
-    compare: CompareDeskApp,
-    craftCart: CraftCartDeskApp,
-    favorites: FavoritesDeskApp,
-    itemInspector: ItemInspectorDeskApp,
-    itemSearch: ItemSearchDeskApp,
-    notifications: NotificationsDeskApp,
     priceWatch: PriceWatchDeskApp,
-    quickActions: QuickActionsDeskApp,
-    server: ServerDeskApp,
-    workspace: WorkspaceDeskApp,
 };
 
+// Les fiches, le catalogue et les favoris utilisent les mêmes pages que le site.
 export const desktopAppRegistry = [
-    { id: 'workspace', title: 'Accueil bureau', icon: '🧭', component: 'workspace', width: 760, height: 560, group: 'Pilotage', description: 'Raccourcis utiles' },
-    { id: 'itemSearch', title: 'Recherche d’items', icon: '🔎', component: 'itemSearch', width: 760, height: 680, group: 'Items', description: 'Trouver un item et ouvrir sa fiche' },
-    { id: 'calculator', title: 'Calculette', icon: '🧮', component: 'calculator', width: 380, height: 520, group: 'Outils', description: 'Calculs rapides de kamas' },
-    { id: 'priceWatch', title: 'Suivi des prix', icon: '📈', component: 'priceWatch', width: 700, height: 560, group: 'Commerce', description: 'Objectifs d’achat et alertes' },
-    { id: 'favorites', title: 'Favoris', icon: '⭐', component: 'favorites', width: 620, height: 560, group: 'Organisation', description: 'Items épinglés et récents' },
-    { id: 'server', title: 'Serveur', icon: '🌍', component: 'server', width: 440, height: 420, group: 'Système', description: 'Choisir le serveur de prix' },
-    { id: 'quickActions', title: 'Actions rapides', icon: '⚡', component: 'quickActions', width: 500, height: 460, group: 'Système', description: 'Ouvrir les outils utiles' },
-    { id: 'notifications', title: 'Notifications', icon: '🔔', component: 'notifications', width: 520, height: 460, group: 'Système', description: 'Messages et alertes' },
-    { id: 'apiTokens', title: 'API Tokens', icon: '🔑', component: 'apiTokens', width: 840, height: 640, group: 'Compte', description: 'Créer et gérer les clés API' },
+    { id: 'itemSearch', title: 'Catalogue', icon: BookOpen, url: '/items', width: 1040, height: 700,
+        description: 'Chercher un objet et préparer sa liste de ressources.' },
+    { id: 'favorites', title: 'Mes favoris', icon: Star, url: '/favorites', width: 980, height: 660,
+        description: 'Comparer le coût des objets enregistrés.' },
+    { id: 'profitability', title: 'Rentabilité', icon: Coins, url: '/calculator', width: 1020, height: 680,
+        description: 'Trouver les crafts les plus rentables par métier.' },
+    { id: 'priceWatch', title: 'Suivi des prix', icon: ChartNoAxesCombined, component: 'priceWatch', width: 720, height: 560,
+        description: 'Vérifier si les prix atteignent vos objectifs d’achat.' },
+    { id: 'calculator', title: 'Calculette', icon: Calculator, component: 'calculator', width: 420, height: 550,
+        description: 'Calculer ses dépenses et sa marge en kamas.' },
+    { id: 'apiTokens', title: 'Clés API', icon: KeyRound, url: '/api-tokens', width: 830, height: 640,
+        description: 'Gérer les accès de vos applications.' },
 ];
-
-const internalDesktopApps = [
-    { id: 'itemInspector', title: 'Fiche item', icon: '📦', component: 'itemInspector', width: 940, height: 680 },
-    { id: 'craftCart', title: 'Liste des ressources', icon: '🧺', component: 'craftCart', width: 720, height: 580 },
-    { id: 'compare', title: 'Comparateur', icon: '⚖️', component: 'compare', width: 760, height: 560 },
-];
-
-export const legacyDesktopApps = [
-    { id: 'legacy-items', title: 'Catalogue items', url: '/items', icon: '🧰', width: 1040, height: 700, group: 'Pages' },
-    { id: 'legacy-favorites', title: 'Page favoris', url: '/favorites', icon: '⭐', width: 940, height: 660, group: 'Pages' },
-    { id: 'profile', title: 'Profil', url: '/user/profile', icon: '👤', width: 980, height: 720, group: 'Compte' },
-];
-
-export const findDesktopApp = (id) => [...desktopAppRegistry, ...internalDesktopApps].find((app) => app.id === id);

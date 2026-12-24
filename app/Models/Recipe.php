@@ -39,49 +39,59 @@ class Recipe extends Model
 
     public function calculateCost(Server $server, array &$calculated = [], ?User $user = null): ?float
     {
-        // Éviter les boucles infinies
-        if (isset($calculated[$this->item_id])) {
-            return $calculated[$this->item_id];
+        if (! array_key_exists($this->item_id, $calculated)) {
+            $calculated[$this->item_id] = $this->costBreakdown($server, $user)['total'];
         }
 
-        $totalCost = 0;
-
-        foreach ($this->ingredients as $ingredient) {
-            $ingredientCost = $this->getIngredientCost($ingredient, $server, $calculated, $user);
-            if ($ingredientCost === null) {
-                return null;
-            }
-            $totalCost += $ingredientCost * $ingredient->pivot->quantity;
-        }
-
-        $calculated[$this->item_id] = $totalCost;
-
-        return $totalCost;
+        return $calculated[$this->item_id];
     }
 
-    private function getIngredientCost(Item $ingredient, Server $server, array &$calculated, ?User $user = null): ?float
+    /** Le coût et le détail des ingrédients proviennent toujours du même calcul. */
+    public function costBreakdown(Server $server, ?User $user = null, int $crafts = 1): array
     {
-        // Si l'ingrédient a une recette, calculer récursivement
-        if ($ingredient->recipe) {
-            $craftCost = $ingredient->recipe->calculateCost($server, $calculated, $user);
+        $memo = [];
 
-            // Si on peut le crafter, comparer avec le prix direct
-            if ($craftCost !== null) {
-                $directPrice = $ingredient->getPriceForServer($server, $user);
+        return $this->priceBatch($server, $user, $crafts, $memo, []);
+    }
 
-                // Prendre le moins cher entre craft et achat direct
-                if ($directPrice) {
-                    return min($craftCost, $directPrice->price);
-                } else {
-                    return $craftCost;
-                }
-            }
+    private function priceBatch(Server $server, ?User $user, int $crafts, array &$memo, array $ancestors): array
+    {
+        if (isset($ancestors[$this->item_id]) || $this->ingredients->isEmpty()) {
+            return ['total' => null, 'ingredients' => []];
         }
 
-        // Sinon, utiliser le prix direct
-        $price = $ingredient->getPriceForServer($server, $user);
+        // Les lots indivisibles peuvent rendre le meilleur choix différent selon la quantité.
+        $key = $this->item_id.':'.$crafts;
+        if (isset($memo[$key])) {
+            return $memo[$key];
+        }
+        $ancestors[$this->item_id] = true;
+        $total = 0;
+        $ingredients = [];
+        foreach ($this->ingredients as $ingredient) {
+            $quantity = $crafts * $ingredient->pivot->quantity;
+            $direct = $ingredient->getPriceForServer($server, $user);
+            $buyCost = $direct ? $direct->price * $quantity : null;
+            $recipe = $ingredient->recipe;
+            $craftCount = $recipe ? (int) ceil($quantity / max(1, $recipe->quantity_produced)) : 0;
+            $subtree = $recipe?->priceBatch($server, $user, $craftCount, $memo, $ancestors);
+            $craftCost = $subtree['total'] ?? null;
+            $craft = $craftCost !== null && ($buyCost === null || $craftCost < $buyCost);
+            $cost = $craft ? $craftCost : $buyCost;
+            $ingredients[] = [
+                'item' => $ingredient,
+                'quantity' => $quantity,
+                'direct' => $direct,
+                'method' => $craft ? 'craft' : ($direct ? 'buy' : 'unavailable'),
+                'craftCount' => $craftCount,
+                'craftCost' => $craftCost,
+                'total' => $cost,
+                'subtree' => $craft ? $subtree : null,
+            ];
+            $total = $cost === null || $total === null ? null : $total + $cost;
+        }
 
-        return $price ? $price->price : null;
+        return $memo[$key] = ['total' => $total, 'ingredients' => $ingredients];
     }
 
     public function calculateProfit(Server $server, ?User $user = null): ?array
@@ -97,7 +107,7 @@ class Recipe extends Model
             return null;
         }
 
-        $revenue = $itemPrice->price * $this->quantity_produced;
+        $revenue = $itemPrice->price * max(1, $this->quantity_produced);
         $profit = $revenue - $cost;
         $profitMargin = $cost > 0 ? ($profit / $cost) * 100 : 0;
 

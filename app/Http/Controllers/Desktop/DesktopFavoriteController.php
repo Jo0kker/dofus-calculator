@@ -17,7 +17,7 @@ class DesktopFavoriteController extends Controller
         $this->ensureDesktopMode($request);
 
         $user = $request->user();
-        $serverId = $user->server_id ?: session('selected_server_id');
+        $serverId = session('selected_server_id');
         $server = Server::find($serverId);
         $favorites = $this->favoriteAnalysisService
             ->forUser($user, $server, includeCraftTree: false)
@@ -33,6 +33,7 @@ class DesktopFavoriteController extends Controller
                     'image_url' => $item->image_url,
                     'is_craftable' => $item->recipe !== null,
                     'profession' => $item->recipe?->profession,
+                    'quantity_produced' => $item->recipe?->quantity_produced,
                     'favorited_at' => $item->pivot?->created_at?->toISOString(),
                     'direct_price' => $analysis['direct_price'],
                     'craft_cost' => $analysis['craft_cost'],

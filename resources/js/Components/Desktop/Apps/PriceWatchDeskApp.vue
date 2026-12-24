@@ -1,110 +1,106 @@
 <script setup>
-import { ref, watch } from 'vue';
-import DesktopAppShell from '@/Components/Desktop/Apps/DesktopAppShell.vue';
+import { computed, inject, ref, watch } from 'vue';
+import axios from 'axios';
+import { RefreshCw, X } from '@lucide/vue';
+import ItemImage from '@/Components/ItemImage.vue';
+import CopyButton from '@/Components/CopyButton.vue';
+import { priceWatchKey } from '@/Composables/usePriceWatch';
 import { useServerSelection } from '@/Composables/useServerSelection';
+import { kamas } from '@/pricing';
 
-const props = defineProps({ payload: { type: Object, default: () => ({}) } });
-const emit = defineEmits(['open-app']);
+defineEmits(['open-app']);
+const { entries, stored } = inject(priceWatchKey);
+const { selectedServerId, selectedServer } = useServerSelection();
+const items = ref({});
+const retry = ref(0);
+const loading = ref(false);
+const error = ref(false);
+const watchedIds = computed(() => entries.value.map(entry => entry.id).join(','));
 
-const STORAGE_KEY = 'dofus-calculator.desktop.price-watch.v1';
-const { selectedServerId } = useServerSelection();
-
-const readStoredWatch = () => {
-    if (typeof window === 'undefined') return [];
-
+watch([selectedServerId, watchedIds, retry], async ([server, list], _, cleanup) => {
+    error.value = false;
+    items.value = {};
+    loading.value = !!list;
+    if (!list) return;
+    const controller = new AbortController();
+    cleanup(() => controller.abort());
     try {
-        const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
-        return Array.isArray(stored) ? stored : [];
+        const ids = list.split(',');
+        const result = {};
+        for (let i = 0; i < ids.length; i += 100) {
+            const { data } = await axios.get(route('desktop.api.prices'), {
+                params: { ids: ids.slice(i, i + 100) }, signal: controller.signal, timeout: 10000,
+            });
+            if (data.server_id !== server) throw new Error();
+            for (const item of data.items) result[item.id] = item;
+        }
+        if (!controller.signal.aborted) items.value = result;
     } catch {
-        return [];
+        if (!controller.signal.aborted) error.value = true;
+    } finally {
+        if (!controller.signal.aborted) loading.value = false;
     }
-};
+}, { immediate: true });
 
-const watched = ref(readStoredWatch());
-
-const persistWatch = () => {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(watched.value));
-};
-
-const findPriceForServer = (item) => {
-    if (!selectedServerId.value || !item?.prices) return null;
-    return item.prices.find((price) => Number(price.server_id || price.server?.id) === Number(selectedServerId.value)) || null;
-};
-
-const currentPriceFor = (entry) => {
-    const price = findPriceForServer(entry);
-    return price ? Number(price.price) : null;
-};
-
-const isTargetReached = (entry) => {
-    const current = currentPriceFor(entry);
-    const target = Number(entry.target || 0);
-    return current !== null && target > 0 && current <= target;
-};
-
-const addWatchedItem = (item) => {
-    if (!item) return;
-
-    const existing = watched.value.find((entry) => Number(entry.id) === Number(item.id));
-    if (existing) {
-        Object.assign(existing, { ...item, target: existing.target ?? null });
-    } else {
-        watched.value.push({ ...item, target: null });
-    }
-    persistWatch();
-};
-
-const removeWatchedItem = (itemId) => {
-    watched.value = watched.value.filter((entry) => Number(entry.id) !== Number(itemId));
-    persistWatch();
-};
-
-const copyItemName = async (name) => {
-    await navigator.clipboard?.writeText(name);
-};
-
-watch(() => props.payload.seedItem, addWatchedItem, { immediate: true });
-watch(watched, persistWatch, { deep: true });
+function gap(entry) {
+    const price = items.value[entry.id]?.market_price;
+    return price != null && entry.target > 0 ? price - entry.target : null;
+}
 </script>
 
 <template>
-    <DesktopAppShell title="Suivi des prix" subtitle="Items surveillés persistants et objectifs d’achat.">
-        <div v-if="!watched.length" class="border border-dashed border-[#9c9c9c] bg-white/60 p-6 text-center text-xs text-slate-500">
-            Ajoute un item depuis l’inspecteur avec le bouton “Surveiller”.
+    <section class="watch-desk overflow-auto p-5">
+        <header class="flex justify-between gap-2 items-center mb-5">
+            <h2 class="text-lg font-bold">Prix HDV · {{ selectedServer?.name || 'Aucun serveur' }}</h2>
+            <button type="button" class="text-link" :disabled="loading" @click="retry++">
+                <RefreshCw :size="16" :class="{ 'animate-spin': loading }" /> Actualiser
+            </button>
+        </header>
+        <p v-if="!stored" role="alert" class="text-red-700 dark:text-red-300 text-sm mb-3">Ce navigateur bloque l’enregistrement de la liste.</p>
+        <div v-if="!entries.length" class="empty-state">
+            <p>Ouvrez une fiche et cliquez sur « Suivre le prix » pour choisir votre prix d’achat.</p>
+            <button class="button mt-4" @click="$emit('open-app', 'itemSearch')">Ouvrir le catalogue</button>
         </div>
-        <div v-else class="space-y-2">
-            <article v-for="entry in watched" :key="entry.id" class="border border-[#b6b6b6] bg-white p-3 shadow-[2px_2px_0_rgba(0,0,0,.12)]">
-                <div class="flex items-start gap-3">
-                    <img v-if="entry.image_url" :src="entry.image_url" :alt="entry.name" class="h-10 w-10 object-contain" />
-                    <div v-else class="grid h-10 w-10 place-items-center border border-[#9c9c9c] bg-[#ece9d8]">📈</div>
-                    <div class="min-w-0 flex-1">
-                        <button type="button" class="block max-w-full truncate text-left text-sm font-black text-[#0b3f88] hover:underline" @click="emit('open-app', 'itemInspector', { windowId: `item-${entry.id}`, title: entry.name, itemId: entry.id })">
-                            {{ entry.name }}
+        <p v-else-if="error" role="alert">Les prix n’ont pas pu être actualisés. Vérifiez le serveur et réessayez.</p>
+        <p v-else-if="loading" role="status">Relevé des prix…</p>
+        <template v-else>
+            <article v-for="(entry, index) in entries" :key="entry.id">
+                <div class="flex items-center gap-2 min-w-0">
+                    <template v-if="items[entry.id]">
+                        <button class="row-name hover:underline text-left" @click="$emit('open-app', 'item', items[entry.id])">
+                            <ItemImage :item="items[entry.id]" />
+                            <div>
+                                <strong>{{ items[entry.id].name }}</strong>
+                                <small>{{ items[entry.id].market_price == null ? 'Prix inconnu' : kamas(items[entry.id].market_price) }}</small>
+                            </div>
                         </button>
-                        <p class="text-[11px] text-slate-600">{{ entry.type || 'Item' }} · Niv. {{ entry.level || '—' }}</p>
-                    </div>
-                    <button class="desk-button px-2 py-1 text-[11px]" type="button" @click="copyItemName(entry.name)">Copier</button>
-                    <button class="desk-button px-2 py-1 text-[11px]" type="button" @click="removeWatchedItem(entry.id)">Retirer</button>
+                        <CopyButton :text="items[entry.id].name" />
+                    </template>
+                    <span v-else class="muted">Objet indisponible</span>
                 </div>
-
-                <div class="mt-3 grid gap-2 sm:grid-cols-3">
-                    <div class="border border-[#d1d1d1] bg-[#f8f8f0] p-2">
-                        <div class="text-[11px] uppercase tracking-wide text-slate-500">Prix actuel</div>
-                        <strong :class="currentPriceFor(entry) ? 'text-[#0b3f88]' : 'text-slate-500'">{{ currentPriceFor(entry) ? `${Number(currentPriceFor(entry)).toLocaleString('fr-FR')} K` : '—' }}</strong>
-                    </div>
-                    <label class="border border-[#d1d1d1] bg-[#f8f8f0] p-2">
-                        <span class="block text-[11px] uppercase tracking-wide text-slate-500">Objectif achat</span>
-                        <input v-model.number="entry.target" type="number" min="0" placeholder="kamas" class="mt-1 w-full border border-[#808080] px-2 py-1 text-xs" />
-                    </label>
-                    <div class="border border-[#d1d1d1] bg-[#f8f8f0] p-2">
-                        <div class="text-[11px] uppercase tracking-wide text-slate-500">Statut</div>
-                        <strong :class="isTargetReached(entry) ? 'text-emerald-700' : 'text-slate-700'">
-                            {{ isTargetReached(entry) ? 'Objectif atteint' : 'En attente' }}
-                        </strong>
-                    </div>
-                </div>
+                <label class="muted text-sm">Objectif en K
+                    <input type="number" min="1" step="1" v-model.number="entry.target" class="field" placeholder="Prix cible"
+                        :aria-label="'Objectif en kamas pour ' + (items[entry.id]?.name || entry.id)"
+                        @change="entry.target = Number.isSafeInteger(entry.target) && entry.target > 0 ? entry.target : null">
+                </label>
+                <span class="text-sm" :class="gap(entry) != null && gap(entry) <= 0 ? 'text-emerald-800 dark:text-emerald-200 font-bold' : 'muted'">
+                    {{ gap(entry) == null ? '–' : gap(entry) <= 0 ? 'Objectif atteint' : '+' + kamas(gap(entry)) }}
+                </span>
+                <button class="icon-button" :aria-label="'Ne plus suivre ' + (items[entry.id]?.name || entry.id)" @click="entries.splice(index, 1)">
+                    <X :size="17" />
+                </button>
             </article>
-        </div>
-    </DesktopAppShell>
+            <p class="muted text-sm mt-4">Vos objectifs sont enregistrés pour ce compte sur cet appareil. Ils s’appliquent à tous les serveurs.</p>
+        </template>
+    </section>
 </template>
+
+<style scoped>
+.watch-desk { container-type: inline-size; }
+article { display: grid; grid-template-columns: minmax(0, 1fr) 8rem 8rem auto; align-items: center; gap: .85rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+@container (max-width: 555px) {
+    article { grid-template-columns: 1fr 1fr auto; }
+    article > div { grid-column: span 2; }
+    article > button { grid-column: 3; grid-row: 1; }
+}
+</style>

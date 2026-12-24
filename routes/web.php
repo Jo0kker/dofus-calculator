@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminCommandController;
+use App\Http\Controllers\Admin\ApiMonitoringController;
+use App\Http\Controllers\Admin\OAuthApplicationController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\CalculatorController;
 use App\Http\Controllers\Desktop\DesktopApiTokenController;
@@ -11,8 +14,10 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PriceController;
+use App\Http\Controllers\PriceReportController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SitemapController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Passport;
 
@@ -49,14 +54,22 @@ Route::get('/.well-known/apple-app-site-association', function () {
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
-Route::view('/support', 'legal.support')->name('support');
-Route::view('/account-deletion', 'legal.account-deletion')->name('account-deletion');
+Route::get('/support', fn () => inertia('Help', [
+    'title' => 'Assistance',
+    'content' => view('legal.support')->render(),
+]))->name('support');
+Route::get('/account-deletion', fn () => inertia('Help', [
+    'title' => 'Supprimer mon compte',
+    'content' => view('legal.account-deletion')->render(),
+]))->name('account-deletion');
 Route::get('/account-deletion/start', fn () => redirect()->route('profile.show'))
     ->middleware('auth')
     ->name('account-deletion.start');
 
 // Public routes - accessible without authentication
 Route::get('/items', [ItemController::class, 'index'])->name('items.index');
+Route::get('/items/suggestions', [ItemController::class, 'suggestions'])
+    ->middleware('throttle:120,1')->name('items.suggestions');
 Route::get('/items/{item}', [ItemController::class, 'show'])->name('items.show');
 Route::get('/items/{item}/calculate-recursive', [ItemController::class, 'calculateRecursiveCost'])->name('items.calculate-recursive');
 
@@ -69,8 +82,15 @@ Route::middleware([
     'verified',
 ])->group(function () {
 
+    Route::get('/bureau', function (Request $request) {
+        abort_unless($request->user()->interface_mode === 'desktop', 403);
+
+        return inertia('Desktop');
+    })->name('desktop.index');
+
     // Desktop-only native workspace API (used only by the desktop interface mode).
     Route::prefix('desktop/api')->name('desktop.api.')->group(function () {
+        Route::get('/prices', [DesktopItemController::class, 'prices'])->name('prices');
         Route::get('/items', [DesktopItemController::class, 'index'])->name('items.index');
         Route::get('/items/{item}', [DesktopItemController::class, 'show'])->name('items.show');
         Route::get('/favorites', [DesktopFavoriteController::class, 'index'])->name('favorites.index');
@@ -91,7 +111,7 @@ Route::middleware([
     Route::put('/prices/item-preference', [PriceController::class, 'updateItemPreference'])->name('prices.item-preference');
 
     // Price reporting routes
-    Route::post('/prices/{itemPrice}/report', [\App\Http\Controllers\PriceReportController::class, 'store'])->name('prices.report');
+    Route::post('/prices/{itemPrice}/report', [PriceReportController::class, 'store'])->name('prices.report');
 
     // Favorites routes
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
@@ -116,23 +136,23 @@ Route::middleware([
         Route::post('/moderation/{itemPrice}/reject', [ModerationController::class, 'reject'])->name('moderation.reject');
 
         // Price reports moderation
-        Route::get('/moderation/reports', [\App\Http\Controllers\PriceReportController::class, 'index'])->name('moderation.reports');
-        Route::post('/moderation/reports/{report}/approve', [\App\Http\Controllers\PriceReportController::class, 'approve'])->name('moderation.reports.approve');
-        Route::post('/moderation/reports/{report}/dismiss', [\App\Http\Controllers\PriceReportController::class, 'dismiss'])->name('moderation.reports.dismiss');
+        Route::get('/moderation/reports', [PriceReportController::class, 'index'])->name('moderation.reports');
+        Route::post('/moderation/reports/{report}/approve', [PriceReportController::class, 'approve'])->name('moderation.reports.approve');
+        Route::post('/moderation/reports/{report}/dismiss', [PriceReportController::class, 'dismiss'])->name('moderation.reports.dismiss');
 
         // API Monitoring
-        Route::get('/admin/api-monitoring', [\App\Http\Controllers\Admin\ApiMonitoringController::class, 'index'])->name('admin.api-monitoring');
+        Route::get('/admin/api-monitoring', [ApiMonitoringController::class, 'index'])->name('admin.api-monitoring');
 
     });
 
     // Admin-only routes
     Route::middleware(['can:admin'])->group(function () {
-        Route::get('/admin/oauth-applications', [\App\Http\Controllers\Admin\OAuthApplicationController::class, 'index'])->name('admin.oauth-applications.index');
-        Route::post('/admin/oauth-applications/{oauthApplication}/revoke', [\App\Http\Controllers\Admin\OAuthApplicationController::class, 'revoke'])->name('admin.oauth-applications.revoke');
-        Route::post('/admin/oauth-applications/{oauthApplication}/restore', [\App\Http\Controllers\Admin\OAuthApplicationController::class, 'restore'])->name('admin.oauth-applications.restore');
-        Route::post('/admin/oauth-applications/{oauthApplication}/revoke-tokens', [\App\Http\Controllers\Admin\OAuthApplicationController::class, 'revokeTokens'])->name('admin.oauth-applications.revoke-tokens');
-        Route::get('/admin/commands', [\App\Http\Controllers\Admin\AdminCommandController::class, 'index'])->name('admin.commands');
-        Route::post('/admin/commands/import-recipes', [\App\Http\Controllers\Admin\AdminCommandController::class, 'importRecipes'])->name('admin.commands.import-recipes');
-        Route::get('/admin/commands/import-recipes/status', [\App\Http\Controllers\Admin\AdminCommandController::class, 'importStatus'])->name('admin.commands.import-recipes.status');
+        Route::get('/admin/oauth-applications', [OAuthApplicationController::class, 'index'])->name('admin.oauth-applications.index');
+        Route::post('/admin/oauth-applications/{oauthApplication}/revoke', [OAuthApplicationController::class, 'revoke'])->name('admin.oauth-applications.revoke');
+        Route::post('/admin/oauth-applications/{oauthApplication}/restore', [OAuthApplicationController::class, 'restore'])->name('admin.oauth-applications.restore');
+        Route::post('/admin/oauth-applications/{oauthApplication}/revoke-tokens', [OAuthApplicationController::class, 'revokeTokens'])->name('admin.oauth-applications.revoke-tokens');
+        Route::get('/admin/commands', [AdminCommandController::class, 'index'])->name('admin.commands');
+        Route::post('/admin/commands/import-recipes', [AdminCommandController::class, 'importRecipes'])->name('admin.commands.import-recipes');
+        Route::get('/admin/commands/import-recipes/status', [AdminCommandController::class, 'importStatus'])->name('admin.commands.import-recipes.status');
     });
 });

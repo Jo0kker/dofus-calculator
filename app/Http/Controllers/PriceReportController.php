@@ -69,15 +69,22 @@ class PriceReportController extends Controller
             abort(403, 'Accès refusé. Vous devez être modérateur ou administrateur.');
         }
 
-        $query = PriceReport::with(['itemPrice.item', 'itemPrice.user', 'priceHistory', 'reporter', 'reviewer'])
-            ->orderBy('created_at', 'desc');
+        $request->validate(['status' => ['nullable', 'in:pending,reviewed,dismissed']]);
+        $query = PriceReport::with([
+            'itemPrice.item:id,name,image_url',
+            'itemPrice.server:id,name',
+            'itemPrice.user:id,name,rejected_prices_count',
+            'priceHistory:id,price',
+            'reporter:id,name',
+            'reviewer:id,name',
+        ])->orderBy('created_at', 'desc');
 
         // Filtrer par statut
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        $reports = $query->paginate(20);
+        $reports = $query->paginate(20)->appends($request->only('status'));
 
         return inertia('Moderation/PriceReports', [
             'reports' => $reports,

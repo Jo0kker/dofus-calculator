@@ -1,415 +1,174 @@
-<template>
-    <AppLayout :title="item.name">
-        <Head>
-            <meta name="description" :content="`Détails de ${item.name} dans Dofus. Prix actuel, recette de craft, ingrédients nécessaires et calcul de rentabilité.`" />
-        </Head>
-        <template #header>
-            <div class="flex items-center space-x-4">
-                <Link :href="route('items.index')" class="text-gray-400 hover:text-gray-600">
-                    ← Retour aux items
-                </Link>
-                <h1 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                    {{ item.name }}
-                </h1>
-            </div>
-        </template>
-
-        <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Item Details with Tabs -->
-                    <div class="lg:col-span-2">
-                        <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg">
-                            <!-- Item Header -->
-                            <div class="p-6 border-b">
-                                <div class="flex items-start space-x-4">
-                                    <img 
-                                        v-if="item.image_url" 
-                                        :src="item.image_url" 
-                                        :alt="item.name"
-                                        class="w-24 h-24 object-contain"
-                                    />
-                                    <div class="flex-1">
-                                        <div class="flex items-start justify-between">
-                                            <div class="flex items-center gap-2">
-                                                <h2 class="text-2xl font-bold text-gray-900">{{ item.name }}</h2>
-                                                <button 
-                                                    @click="copyToClipboard(item.name, 'main')"
-                                                    class="p-1.5 rounded hover:bg-gray-100 transition-colors group relative"
-                                                    :title="'Copier: ' + item.name"
-                                                >
-                                                    <svg v-if="copiedItemId !== 'main'" class="w-5 h-5 text-gray-400 group-hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
-                                                    </svg>
-                                                    <svg v-else class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                                    </svg>
-                                                    <span v-if="copiedItemId === 'main'" class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
-                                                        Copié!
-                                                    </span>
-                                                </button>
-                                            </div>
-                                            <button 
-                                                v-if="$page.props.auth && $page.props.auth.user"
-                                                @click="toggleFavorite"
-                                                :class="[
-                                                    'ml-4 p-2 rounded-full transition-colors',
-                                                    isFavorite 
-                                                        ? 'bg-yellow-100 text-yellow-600 hover:bg-yellow-200' 
-                                                        : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
-                                                ]"
-                                                :title="isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-                                            >
-                                                <svg class="w-6 h-6" :class="{ 'fill-current': isFavorite }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
-                                                </svg>
-                                            </button>
-                                        </div>
-                                        <div class="mt-2 space-y-1">
-                                            <p v-if="item.level" class="text-sm text-gray-600">
-                                                <span class="font-medium">Niveau:</span> {{ item.level }}
-                                            </p>
-                                            <p v-if="item.type" class="text-sm text-gray-600">
-                                                <span class="font-medium">Type:</span> {{ item.type }}
-                                            </p>
-                                            <p v-if="item.category" class="text-sm text-gray-600">
-                                                <span class="font-medium">Catégorie:</span> {{ item.category }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tabs Navigation -->
-                            <div v-if="item.recipe || (usedInRecipes && usedInRecipes.length > 0)" class="border-b">
-                                <nav class="flex -mb-px">
-                                    <button
-                                        v-if="item.recipe"
-                                        @click="activeTab = 'recipe'"
-                                        :class="[
-                                            'px-6 py-3 text-sm font-medium border-b-2 transition-colors',
-                                            activeTab === 'recipe'
-                                                ? 'border-blue-500 text-blue-600'
-                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                                        ]"
-                                    >
-                                        Recette de fabrication
-                                    </button>
-                                    <button
-                                        v-if="usedInRecipes && usedInRecipes.length > 0"
-                                        @click="activeTab = 'used-in'"
-                                        :class="[
-                                            'px-6 py-3 text-sm font-medium border-b-2 transition-colors',
-                                            activeTab === 'used-in'
-                                                ? 'border-blue-500 text-blue-600'
-                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                                        ]"
-                                    >
-                                        Utilisé dans ({{ usedInRecipes.length }})
-                                    </button>
-                                </nav>
-                            </div>
-
-                            <!-- Tab Content -->
-                            <div class="p-6">
-                                <!-- Message if no tabs available -->
-                                <div v-if="!item.recipe && (!usedInRecipes || usedInRecipes.length === 0)" class="text-gray-500 text-center py-8">
-                                    Aucune information de recette disponible pour cet item.
-                                </div>
-                                
-                                <!-- Recipe Tab -->
-                                <div v-show="activeTab === 'recipe' && item.recipe">
-                                    <div v-if="item.recipe" class="space-y-2">
-                                        <p class="text-sm text-gray-600">
-                                            <span class="font-medium">Métier:</span> {{ item.recipe.profession }}
-                                            <span v-if="item.recipe.profession_level">
-                                                (Niveau {{ item.recipe.profession_level }})
-                                            </span>
-                                        </p>
-                                        <p class="text-sm text-gray-600">
-                                            <span class="font-medium">Quantité produite:</span> {{ item.recipe.quantity_produced }}
-                                        </p>
-                                        
-                                        <div class="mt-4">
-                                            <h5 class="font-medium text-gray-700 mb-3">Ingrédients:</h5>
-                                            <div class="space-y-3">
-                                                <div 
-                                                    v-for="ingredient in item.recipe.ingredients" 
-                                                    :key="ingredient.id"
-                                                    class="bg-gray-50 rounded-lg p-3"
-                                                >
-                                                    <div class="flex items-center justify-between mb-2">
-                                                        <div class="flex items-center space-x-3">
-                                                            <img 
-                                                                v-if="ingredient.image_url" 
-                                                                :src="ingredient.image_url" 
-                                                                :alt="ingredient.name"
-                                                                class="w-10 h-10"
-                                                            />
-                                                            <div class="flex-1">
-                                                                <div class="flex items-center gap-2">
-                                                                    <span class="font-medium">{{ ingredient.pivot.quantity }}x {{ ingredient.name }}</span>
-                                                                    <button 
-                                                                        @click.stop="copyToClipboard(ingredient.name, ingredient.id)"
-                                                                        class="p-1 rounded hover:bg-gray-200 transition-colors group relative"
-                                                                        :title="'Copier: ' + ingredient.name"
-                                                                    >
-                                                                        <svg v-if="copiedItemId !== ingredient.id" class="w-4 h-4 text-gray-400 group-hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
-                                                                        </svg>
-                                                                        <svg v-else class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                                                        </svg>
-                                                                    </button>
-                                                                </div>
-                                                                <div v-if="ingredient.level" class="text-xs text-gray-500">
-                                                                    Niveau {{ ingredient.level }}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="flex items-center gap-2">
-                                                            <FavoriteToggleButton
-                                                                :item-id="ingredient.id"
-                                                                :item-name="ingredient.name"
-                                                                :initial-favorite="favoriteItemIds.includes(ingredient.id)"
-                                                            />
-                                                            <Link
-                                                                :href="route('items.show', ingredient.id)"
-                                                                class="text-xs text-blue-600 hover:text-blue-800"
-                                                            >
-                                                                Voir détails →
-                                                            </Link>
-                                                        </div>
-                                                    </div>
-                                                    
-                                                    <!-- Prix de l'ingrédient -->
-                                                    <IngredientPricing 
-                                                        :ingredient="ingredient"
-                                                        @price-updated="onIngredientPriceUpdated"
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Calculateur de coût -->
-                                        <RecipeCostCalculator 
-                                            :recipe="item.recipe"
-                                            :direct-price="getDirectPrice()"
-                                            :item-id="item.id"
-                                        />
-                                        
-                                        <!-- Calculateur de ressources -->
-                                        <div class="mt-6">
-                                            <ResourcesCalculator
-                                                :recipe="item.recipe"
-                                                :item-name="item.name"
-                                                :favorite-item-ids="favoriteItemIds"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Used In Tab -->
-                                <div v-show="activeTab === 'used-in' && usedInRecipes">
-                                    <div v-if="usedInRecipes.length === 0" class="text-gray-500 text-center py-8">
-                                        Cet item n'est utilisé dans aucune recette.
-                                    </div>
-                                    <div v-else class="space-y-4">
-                                        <div 
-                                            v-for="recipe in usedInRecipes" 
-                                            :key="recipe.id"
-                                            class="bg-gray-50 rounded-lg p-4 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <div class="flex items-center space-x-4">
-                                                <Link 
-                                                    :href="route('items.show', recipe.item.id)"
-                                                    class="flex items-center space-x-4 flex-1"
-                                                >
-                                                    <img 
-                                                        v-if="recipe.item.image_url" 
-                                                        :src="recipe.item.image_url" 
-                                                        :alt="recipe.item.name"
-                                                        class="w-12 h-12 object-contain"
-                                                    />
-                                                    <div class="flex-1">
-                                                        <div class="flex items-center gap-2">
-                                                            <h5 class="font-medium text-gray-900">{{ recipe.item.name }}</h5>
-                                                        </div>
-                                                        <div class="text-sm text-gray-600 mt-1">
-                                                            <span v-if="recipe.profession">
-                                                                {{ recipe.profession }}
-                                                                <span v-if="recipe.profession_level">
-                                                                    (Niveau {{ recipe.profession_level }})
-                                                                </span>
-                                                            </span>
-                                                            <span v-if="recipe.quantity_produced" class="ml-2">
-                                                                • Produit: {{ recipe.quantity_produced }}x
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                    <div class="text-blue-600">
-                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                                                        </svg>
-                                                    </div>
-                                                </Link>
-                                                <button 
-                                                    @click.stop="copyToClipboard(recipe.item.name, recipe.item.id)"
-                                                    class="p-2 rounded hover:bg-gray-200 transition-colors group relative"
-                                                    :title="'Copier: ' + recipe.item.name"
-                                                >
-                                                    <svg v-if="copiedItemId !== recipe.item.id" class="w-4 h-4 text-gray-400 group-hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
-                                                    </svg>
-                                                    <svg v-else class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                                    </svg>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Price Management -->
-                    <div class="lg:col-span-1">
-                        <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg p-6 mb-6">
-                            <h3 class="text-lg font-semibold mb-4">Prix de l'item</h3>
-                            
-                            <IngredientPricing 
-                                :ingredient="item"
-                                :compact-contributor-badge="true"
-                                @price-updated="onIngredientPriceUpdated"
-                            />
-                        </div>
-
-                        <!-- Price History Chart -->
-                        <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg p-6">
-                            <h3 class="text-lg font-semibold mb-4">Historique des prix</h3>
-                            <PriceHistory :item="item" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </AppLayout>
-</template>
-
 <script setup>
-import { ref, computed, onMounted } from 'vue';
-import { router, useForm, usePage } from '@inertiajs/vue3';
-import { Link, Head } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { ArrowLeft, ChevronRight, ChartNoAxesCombined, PanelsTopLeft } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ItemImage from '@/Components/ItemImage.vue';
 import IngredientPricing from '@/Components/IngredientPricing.vue';
 import RecipeCostCalculator from '@/Components/RecipeCostCalculator.vue';
 import PriceHistory from '@/Components/PriceHistory.vue';
 import ResourcesCalculator from '@/Components/ResourcesCalculator.vue';
 import FavoriteToggleButton from '@/Components/FavoriteToggleButton.vue';
+import CopyButton from '@/Components/CopyButton.vue';
+import { useServerSelection } from '@/Composables/useServerSelection';
+import { useDesktopBridge } from '@/Composables/useDesktopBridge';
+import { resolvePrice } from '@/pricing';
 
-const props = defineProps({
-    item: Object,
-    usedInRecipes: Array,
-    isFavorite: Boolean,
-    favoriteItemIds: {
-        type: Array,
-        default: () => [],
-    },
+const props = defineProps({ item: Object, usedInRecipes: Array, isFavorite: Boolean, favoriteItemIds: Array });
+const { selectedServer, selectedServerId } = useServerSelection();
+const direct = computed(() => resolvePrice(props.item, selectedServerId.value));
+const tab = ref(props.item.recipe ? 'recipe' : 'uses');
+const { isDesktopFrame, openDesktopWindow, notifyDesktop } = useDesktopBridge();
+const frameParams = isDesktopFrame.value ? new URLSearchParams(window.location.search) : null;
+const listOnly = !!props.item.recipe && frameParams?.get('view') === 'resources';
+const count = ref(Number(frameParams?.get('crafts')) || 1);
+const validCount = computed(() => Number.isSafeInteger(count.value) && count.value > 0 && count.value <= 99999);
+const description = computed(() => {
+    const data = props.item.metadata?.description;
+    const value = typeof data === 'string' ? data : data?.fr || data?.en;
+    return typeof value === 'string' ? value.replaceAll('\\n', '\n').trim() : '';
 });
 
-const page = usePage();
-const isFavorite = ref(props.isFavorite);
-
-// Gestion des onglets
-const activeTab = ref('recipe');
-
-// État pour le feedback de copie
-const copiedItemId = ref(null);
-
-// Initialiser l'onglet actif
-onMounted(() => {
-    if (props.item.recipe) {
-        activeTab.value = 'recipe';
-    } else if (props.usedInRecipes && props.usedInRecipes.length > 0) {
-        activeTab.value = 'used-in';
-    }
-});
-
-// Fonction pour copier dans le presse-papier
-const copyToClipboard = async (text, itemId = null) => {
-    try {
-        await navigator.clipboard.writeText(text);
-        copiedItemId.value = itemId || 'main';
-        setTimeout(() => {
-            copiedItemId.value = null;
-        }, 2000);
-    } catch (err) {
-        console.error('Erreur lors de la copie:', err);
-    }
-};
-
-const priceForm = useForm({
-    item_id: props.item.id,
-    server_id: '',
-    price: '',
-});
-
-const submitPrice = () => {
-    priceForm.post(route('prices.store'), {
-        preserveScroll: true,
-        onSuccess: () => {
-            priceForm.reset('price');
-        },
+function detachList() {
+    if (!validCount.value) return;
+    openDesktopWindow({
+        id: 'resources-' + props.item.id, title: 'Ressources · ' + props.item.name,
+        url: route('items.show', { item: props.item.id, view: 'resources', crafts: count.value }),
     });
-};
-
-const toggleFavorite = () => {
-    router.post(route('favorites.toggle', props.item.id), {}, {
-        preserveScroll: true,
-        onSuccess: () => {
-            isFavorite.value = !isFavorite.value;
-        },
-    });
-};
-
-const getDirectPrice = () => {
-    const itemPreference = props.item.price_preferences?.find(preference => preference.server_id == page.props.selected_server_id);
-    const effectiveMode = itemPreference?.mode === 'personal' ? 'personal' : 'community';
-
-    if (effectiveMode === 'personal' && props.item.personal_prices?.length) {
-        return props.item.personal_prices[0].price;
-    }
-
-    return props.item.prices?.[0]?.price ?? null;
-};
-
-const reportPrice = (price) => {
-    if (confirm('Êtes-vous sûr de vouloir signaler ce prix comme incorrect ?')) {
-        router.post(route('prices.report', price.id), {
-            reason: prompt('Raison du signalement (optionnel):'),
-        });
-    }
-};
-
-const formatNumber = (num) => {
-    return new Intl.NumberFormat('fr-FR').format(num);
-};
-
-const formatDate = (date) => {
-    const d = new Date(date);
-    const now = new Date();
-    const diff = now - d;
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    
-    if (days === 0) return "aujourd'hui";
-    if (days === 1) return "hier";
-    if (days < 7) return `il y a ${days} jours`;
-    if (days < 30) return `il y a ${Math.floor(days / 7)} semaines`;
-    return `il y a ${Math.floor(days / 30)} mois`;
-};
-
-const onIngredientPriceUpdated = () => {
-    // Ne pas recharger ici, c'est fait dans IngredientPricing
-};
+}
 </script>
+
+<template>
+    <AppLayout :title="item.name">
+        <Head>
+            <meta head-key="description" name="description" :content="'Prix de ' + item.name + ' dans Dofus, ingrédients, recettes et coût de fabrication.'">
+        </Head>
+        <div v-if="listOnly" class="wrap py-6">
+            <h1 class="display-title">{{ item.name }}</h1>
+            <p class="muted mt-2">Ressources · {{ selectedServer?.name }}</p>
+            <ResourcesCalculator v-model:count="count" :recipe="item.recipe" :item-name="item.name" :favorite-item-ids="favoriteItemIds" />
+        </div>
+        <div v-else class="wrap pt-6 pb-12">
+            <div class="flex flex-wrap justify-between gap-3">
+                <Link :href="route('items.index')" class="text-link"><ArrowLeft :size="16" /> Catalogue</Link>
+                <template v-if="isDesktopFrame">
+                    <button class="text-link ml-auto" @click="notifyDesktop('watch', { itemId: item.id })">
+                        <ChartNoAxesCombined :size="16" /> Suivre le prix
+                    </button>
+                    <button v-if="item.recipe" class="text-link" :disabled="!validCount" @click="detachList">
+                        <PanelsTopLeft :size="16" /> Détacher la liste
+                    </button>
+                </template>
+            </div>
+            <div class="item-heading">
+                <ItemImage :item="item" />
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="display-title">{{ item.name }}</h1>
+                        <CopyButton :text="item.name" />
+                        <FavoriteToggleButton :item-id="item.id" :item-name="item.name" :initial-favorite="isFavorite" />
+                    </div>
+                    <p class="muted mt-2">
+                        {{ [item.type, item.category, item.level && 'Niv. ' + item.level, selectedServer?.name].filter(Boolean).join(' · ') }}
+                    </p>
+                </div>
+            </div>
+
+            <RecipeCostCalculator v-if="item.recipe" v-model:count="count" :valid-count="validCount" :item-id="item.id" :direct-price="direct.price" :personal="direct.source?.type === 'personal'" :recipe="item.recipe" />
+            <div class="item-detail">
+                <section class="panel min-w-0 recipe-panel">
+                    <div v-if="item.recipe || usedInRecipes.length" class="recipe-tabs">
+                        <button v-if="item.recipe" :aria-pressed="tab === 'recipe'" @click="tab = 'recipe'">Recette</button>
+                        <button v-if="item.recipe" :aria-pressed="tab === 'resources'" @click="tab = 'resources'">Ressources</button>
+                        <button v-if="usedInRecipes.length" :aria-pressed="tab === 'uses'" @click="tab = 'uses'">Utilisé dans ({{ usedInRecipes.length }})</button>
+                    </div>
+                    <p v-else class="muted">Aucune recette connue pour cet objet.</p>
+                    <template v-if="item.recipe">
+                        <div v-show="tab === 'recipe'">
+                            <div class="flex justify-between flex-wrap gap-2 muted text-sm my-4">
+                                <Link class="text-link" :href="route('items.index', { profession: item.recipe.profession })">
+                                    {{ item.recipe.profession }} · Niv. {{ item.recipe.profession_level }}
+                                </Link>
+                                <span>Quantité produite · {{ validCount ? item.recipe.quantity_produced * count : '–' }}</span>
+                            </div>
+                            <div v-for="ingredient in item.recipe.ingredients" :key="ingredient.id" class="ingredient">
+                                <div class="flex gap-1 items-center min-w-0">
+                                    <Link class="row-name hover:underline" :data-item-name="ingredient.name" :href="route('items.show', ingredient.id)">
+                                        <ItemImage :item="ingredient" />
+                                        <div>
+                                            <strong>{{ validCount ? ingredient.pivot.quantity * count : '–' }} × {{ ingredient.name }}</strong>
+                                            <small>Niv. {{ ingredient.level }}{{ ingredient.recipe ? ' · Craftable' : '' }}</small>
+                                        </div>
+                                    </Link>
+                                    <div class="ingredient-actions">
+                                        <CopyButton :text="ingredient.name" />
+                                        <FavoriteToggleButton :item-id="ingredient.id" :item-name="ingredient.name" :initial-favorite="favoriteItemIds.includes(ingredient.id)" />
+                                    </div>
+                                </div>
+                                <IngredientPricing :ingredient="ingredient" />
+                            </div>
+                        </div>
+                        <ResourcesCalculator v-show="tab === 'resources'" v-model:count="count" :recipe="item.recipe" :item-name="item.name" :favorite-item-ids="favoriteItemIds" />
+                    </template>
+                    <div v-show="tab === 'uses'">
+                        <div v-for="recipe in usedInRecipes" :key="recipe.id" class="flex gap-3 justify-between items-center py-3 border-b">
+                            <Link class="row-name hover:underline" :href="route('items.show', recipe.item.id)">
+                                <ItemImage :item="recipe.item" />
+                                <div>
+                                    <strong>{{ recipe.item.name }}</strong>
+                                    <small>{{ recipe.profession }} · Niv. {{ recipe.profession_level }}<template v-if="recipe.quantity_produced > 1"> · Produit {{ recipe.quantity_produced }} unités</template></small>
+                                </div>
+                            </Link>
+                            <FavoriteToggleButton :item-id="recipe.item.id" :item-name="recipe.item.name" :initial-favorite="favoriteItemIds.includes(recipe.item.id)" />
+                            <ChevronRight v-if="!$page.props.auth?.user" :size="17" />
+                        </div>
+                    </div>
+                </section>
+                <section class="panel min-w-0 price-panel">
+                    <h2>Prix de l’objet</h2>
+                    <IngredientPricing :ingredient="item" main />
+                </section>
+                <section class="panel min-w-0">
+                    <h2>Historique HDV</h2>
+                    <PriceHistory :item="item" />
+                </section>
+                <section v-if="description" class="panel min-w-0">
+                    <h2>Description</h2>
+                    <p class="muted whitespace-pre-line">{{ description }}</p>
+                </section>
+            </div>
+        </div>
+    </AppLayout>
+</template>
+
+<style scoped>
+.item-heading { display: flex; gap: 1.3rem; align-items: center; margin: 1.3rem 0 1.65rem; overflow-wrap: anywhere; }
+.item-heading .item-image { width: 90px; height: 90px; border: 1px solid var(--line); background: var(--surface); border-radius: 1.25rem; }
+.item-detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(310px, 1fr); align-items: start; gap: 1.35rem; margin-top: 1.35rem; }
+.recipe-panel { grid-row: span 2; }
+.item-detail { grid-template-rows: auto 1fr; }
+.ingredient-actions { display: flex; align-items: center; flex-shrink: 0; }
+.item-detail h2 { font: 620 1.45rem var(--title); letter-spacing: -.025em; margin-bottom: .8rem; }
+.recipe-tabs { display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; border-bottom: 1px solid var(--line); }
+.recipe-tabs button { font-size: 1rem; font-weight: 650; color: var(--muted); padding-bottom: .85rem; border-bottom: 3px solid transparent; }
+.recipe-tabs button[aria-pressed=true] { border-color: var(--pine); color: var(--pine); }
+.ingredient { display: grid; grid-template-columns: 1fr minmax(0, auto); align-items: center; padding: 1rem 0; gap: .6rem; border-top: 1px solid var(--line); }
+.ingredient:last-child { padding-bottom: 0; }
+@media (max-width: 940px) {
+    .item-detail { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: .9rem; margin-top: .9rem; }
+    .recipe-panel { grid-row: auto; }
+    .price-panel { order: -1; }
+    .price-panel h2 { font-size: 1.15rem; margin-bottom: .35rem; }
+}
+@media (max-width: 620px) {
+    .item-heading { gap: .8rem; margin-block: 1rem; }
+    .item-heading .item-image { width: 62px; height: 62px; }
+    .item-heading h1 { font-size: 1.65rem; }
+    .item-heading p { font-size: .88rem; margin-top: .2rem; }
+    .ingredient { grid-template-columns: minmax(0, 1fr); }
+    .ingredient-actions { margin-left: auto; }
+    .ingredient .row-name { font-size: .92rem; }
+    .recipe-tabs { gap: .6rem; }
+    .recipe-tabs button { font-size: .91rem; }
+}
+</style>
