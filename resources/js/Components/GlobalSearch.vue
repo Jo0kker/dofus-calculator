@@ -64,7 +64,13 @@ watch([term, open, selectedServerId], ([search, expanded, server], _, cleanup) =
     });
 });
 
-function submit(index = active.value) {
+function acceptSuggestion(event) {
+    if (event.isComposing || active.value < 0) return;
+    event.preventDefault();
+    submit(active.value);
+}
+
+function submit(index = -1) {
     if (!term.value) return input.value.focus();
     const item = matches.value[index];
     open.value = false;
@@ -127,7 +133,7 @@ onBeforeUnmount(() => {
                 :aria-activedescendant="visible && active >= 0 ? 'search-result-' + active : undefined"
                 :placeholder="shortLabel ? 'Rechercher…' : large ? 'Rechercher un objet, une ressource…' : 'Rechercher un objet…'"
                 @focus="open = true" @input="open = true" @click="open = true"
-                @keydown.down.prevent="step(1)" @keydown.up.prevent="step(-1)">
+                @keydown.enter="acceptSuggestion" @keydown.down.prevent="step(1)" @keydown.up.prevent="step(-1)">
             <button v-if="text" type="button" class="icon-button" aria-label="Effacer la recherche"
                 @click="text = ''; input.focus()"><X :size="18" /></button>
             <button v-else-if="open && shortLabel" type="button" class="icon-button" aria-label="Fermer la recherche"
